@@ -9,6 +9,7 @@ import type { Navigate } from '../types/navigation'
 import { QuotaCard } from '../components/ui/QuotaCard'
 import { ScoreCard } from '../components/ui/ScoreCard'
 import { StepIcon } from '../components/ui/StepIcon'
+import './page.css'
 
 type HomePageProps = {
   analysis?: AnalysisResult | null
@@ -85,6 +86,9 @@ export function HomePage({ analysis, go, isAuthenticated, isCheckingAuth, usage 
         <div className="hero-actions">
           <button className="button button--primary" onClick={() => go('optimizer')} type="button">
             <Zap size={18} fill="currentColor" /> 开始免费优化
+          </button>
+          <button className="button button--ghost" onClick={() => go('generator')} type="button">
+            <WandSparkles size={18} /> 一键生成简历
           </button>
           <button className="button button--ghost" onClick={() => go('support')} type="button">
             <Heart size={18} /> 赞助一下

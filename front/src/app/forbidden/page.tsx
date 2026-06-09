@@ -1,5 +1,6 @@
 import { LockKeyhole, LogIn, ShieldCheck } from 'lucide-react'
 import type { Navigate } from '../../types/navigation'
+import '../../styles/route-state.css'
 
 type ForbiddenPageProps = {
   go: Navigate

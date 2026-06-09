@@ -1,0 +1,16 @@
+.resumes-page {
+  display: grid;
+  gap: 12px;
+  padding: clamp(24px, 4vw, 34px);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+.resumes-page p {
+  max-width: 680px;
+  color: var(--muted);
+  line-height: 1.8;
+}

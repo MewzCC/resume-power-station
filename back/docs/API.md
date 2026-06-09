@@ -54,6 +54,85 @@ fetch(url, { credentials: 'include' })
 
 ## 简历接口
 
+### 获取一键生成模板
+
+`GET /api/resume-templates`
+
+返回当前可用的开源模板列表，前端用于展示卡片和默认选中项。
+
+```json
+{
+  "items": [
+    {
+      "id": "lapis-engineer",
+      "name": "LapisCV 工程师项目版",
+      "description": "强调技术栈、项目职责、性能指标和工程交付。",
+      "scenario": "社招 / 实习 / 校招技术岗",
+      "theme": "lapis-cv",
+      "accent": "#0f9f9a",
+      "license": {
+        "name": "LapisCV open-source style",
+        "source": "back/third_party_licenses/LapisCV_LICENSE"
+      }
+    }
+  ]
+}
+```
+
+### 一键生成简历
+
+`POST /api/resumes/generate`
+
+请求体：
+
+```json
+{
+  "templateId": "lapis-engineer",
+  "name": "张同学",
+  "targetRole": "Java 后端开发工程师",
+  "phone": "13800000000",
+  "email": "zhang@example.com",
+  "city": "广州",
+  "education": "学校、专业、时间、课程、奖项...",
+  "skills": "Java、Spring Boot、MySQL、Redis...",
+  "projects": "项目背景、职责、结果...",
+  "internships": "实习经历，可选",
+  "awards": "奖项证书，可选",
+  "selfEvaluation": "自我评价，可选",
+  "jobDescription": "目标 JD，可选",
+  "jobStage": "campus",
+  "outputLanguage": "zh",
+  "downloadFormat": "none"
+}
+```
+
+`downloadFormat` 可选：
+
+- `none`：只返回生成结果，前端进入编辑页
+- `pdf`：后端顺带生成 PDF 下载地址
+- `docx`：后端顺带生成 Word 下载地址
+
+返回值与优化接口兼容，额外包含：
+
+```json
+{
+  "template": {
+    "id": "lapis-engineer",
+    "name": "LapisCV 工程师项目版",
+    "theme": "lapis-cv",
+    "license": {
+      "name": "LapisCV open-source style",
+      "source": "back/third_party_licenses/LapisCV_LICENSE"
+    }
+  },
+  "download": {
+    "downloadUrl": "http://localhost:3001/downloads/xxx.pdf",
+    "filename": "张同学-Java 后端开发工程师-简历.pdf",
+    "expiresAt": "2026-06-09T16:00:00.000Z"
+  }
+}
+```
+
 ### 解析上传文件
 
 `POST /api/resumes/parse`

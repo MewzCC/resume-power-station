@@ -2,6 +2,7 @@ import { FileText } from 'lucide-react'
 import { buildPreviewData } from '../../lib/analysis-adapter'
 import type { Navigate } from '../../types/navigation'
 import type { OptimizedResume, ResumeEditorSection, ResumePreviewData } from '../../types/resume'
+import './resume.css'
 
 type ExportStatus = {
   label: string

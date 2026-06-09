@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import type { ResumeDiffData } from '../../types/resume'
+import './resume.css'
 
 type OptimizeScoreSummaryProps = {
   diff: ResumeDiffData

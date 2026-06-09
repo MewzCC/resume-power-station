@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Archive, Eye, FileText, Filter, History, Loader2, RefreshCw, RotateCcw, Search, Undo2 } from 'lucide-react'
+import './history.css'
 import {
   ApiRequestError,
   archiveResumeVersionHistory,

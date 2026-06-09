@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, MutableRefObject } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, CloudUpload, Clock3, FileText, LockKeyhole, Sparkles, XCircle, Zap } from 'lucide-react'
+import './optimizer.css'
 import {
   ApiRequestError,
   analyzeResume,
@@ -154,8 +155,7 @@ export function OptimizerForm({
   targetJob,
   usage,
 }: OptimizerFormProps) {
-  const [isParsing, setIsParsing] = useState(false)
-  const [isSegmenting, setIsSegmenting] = useState(false)
+  const [isParsing, setIsParsing] = useState(false)
   const [isDraggingFile, setIsDraggingFile] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const segmentTextBufferRef = useRef('')
@@ -237,8 +237,7 @@ export function OptimizerForm({
       setSourceResumeId(parsed.resumeId)
       setAnalysisFeedback(feedback)
 
-      if (cleanedText.length >= 80) {
-        setIsSegmenting(true)
+      if (cleanedText.length >= 80) {
         try {
           const segmented = await segmentResumeTextStream(
             {
@@ -255,8 +254,7 @@ export function OptimizerForm({
           feedback = segmentError instanceof ApiRequestError
             ? `AI 分块解析失败：${segmentError.message}`
             : 'AI 分块解析失败，请稍后重试。'
-        } finally {
-          setIsSegmenting(false)
+        } finally {
         }
       } else {
         setSourceResumeId(undefined)
@@ -306,40 +304,6 @@ export function OptimizerForm({
 
   function handleCancelAnalyze() {
     cancelAnalysis()
-  }
-
-  async function handleAiSegment() {
-    if (!isAuthenticated) {
-      setAnalysisFeedback('请先登录后再使用 AI 分块整理。')
-      go('login')
-      return
-    }
-
-    const cleaned = cleanResumeText(resumeText)
-    if (cleaned.length < 80) {
-      setAnalysisFeedback('简历内容太短，暂时无法进行 AI 分块整理。')
-      return
-    }
-
-    setAnalysisFeedback(null)
-    setIsSegmenting(true)
-
-    try {
-      const result = await segmentResumeTextStream(
-        {
-          resumeText: cleaned,
-          originalName,
-        },
-        applySegmentStreamEvent,
-      )
-      setResumeText(result.text)
-      setSourceResumeId(undefined)
-      setAnalysisFeedback(`AI 已整理出 ${result.sections.length} 个模块，可继续检查正文后开始分析。`)
-    } catch (requestError) {
-      setAnalysisFeedback(requestError instanceof ApiRequestError ? requestError.message : 'AI 分块整理失败，请稍后重试。')
-    } finally {
-      setIsSegmenting(false)
-    }
   }
 
   async function handleAnalyze() {
@@ -514,13 +478,13 @@ export function OptimizerForm({
                   </li>
                 ))}
               </ul>
-              <button
+              {/* <button
                 type="button"
                 disabled={isSegmenting || isAnalyzing || isParsing}
                 onClick={handleAiSegment}
               >
                 {isSegmenting ? 'AI 分块中...' : 'AI 分块整理'}
-              </button>
+              </button> */}
             </div>
           )}
         </FormStep>

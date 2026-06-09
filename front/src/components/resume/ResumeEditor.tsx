@@ -2,6 +2,7 @@ import { CheckCircle2, FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { buildEditorSections } from '../../lib/analysis-adapter'
 import type { OptimizedResume, ResumeEditorSection } from '../../types/resume'
+import './resume.css'
 
 type ResumeEditorProps = {
   optimizedResume?: OptimizedResume | null

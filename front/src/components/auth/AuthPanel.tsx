@@ -6,6 +6,7 @@ import { ApiRequestError } from '../../lib/api'
 import { notifySuccess } from '../../lib/error-events'
 import type { EmailCodeScene, SendEmailCodeResult } from '../../types/api'
 import type { Navigate, Page } from '../../types/navigation'
+import './auth.css'
 
 type AuthMode = Extract<Page, 'login' | 'register'>
 type LoginMethod = 'password' | 'code' | 'forgot'

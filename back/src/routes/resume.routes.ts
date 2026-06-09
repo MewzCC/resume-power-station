@@ -9,6 +9,10 @@ import {
 } from '../controllers/history.controller.js'
 import { analyzeResumeController } from '../controllers/resume-analyze.controller.js'
 import {
+  generateResumeController,
+  listResumeTemplatesController,
+} from '../controllers/resume-generator.controller.js'
+import {
   segmentResumeController,
   segmentResumeStreamController,
 } from '../controllers/resume-segment.controller.js'
@@ -45,6 +49,8 @@ export async function resumeRoutes(app: FastifyInstance) {
 
   app.get('/api/resumes/history', listResumeHistoryController)
   app.get('/api/resumes', listResumesController)
+  app.get('/api/resume-templates', listResumeTemplatesController)
+  app.post('/api/resumes/generate', generateResumeController)
   app.post('/api/resumes', createResumeController)
   app.post('/api/resumes/parse', parseResumeController)
   app.post('/api/resumes/segment/stream', segmentResumeStreamController)

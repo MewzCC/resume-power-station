@@ -177,6 +177,48 @@ export type CreateResumeResult = {
   resumeId: string
 }
 
+export type ResumeTemplate = {
+  id: string
+  name: string
+  description: string
+  scenario: string
+  theme: 'lapis-cv' | 'lapis-cv-serif'
+  accent: string
+  license: {
+    name: string
+    source: string
+  }
+}
+
+export type GenerateResumePayload = {
+  templateId: string
+  name: string
+  targetRole: string
+  phone?: string
+  email?: string
+  city?: string
+  education: string
+  skills: string
+  projects: string
+  internships?: string
+  awards?: string
+  selfEvaluation?: string
+  jobDescription?: string
+  jobStage: JobStage
+  outputLanguage: OutputLanguage
+  downloadFormat?: 'none' | 'pdf' | 'docx'
+}
+
+export type GeneratedResumeResult = AnalyzeResumeResult & {
+  template: {
+    id: string
+    name: string
+    theme: ResumeTemplate['theme']
+    license: ResumeTemplate['license']
+  }
+  download?: ExportResumeResult
+}
+
 export type OptimizeResumePayload = {
   targetRole: string
   targetJD?: string

@@ -4,6 +4,7 @@ import { notify, notifySuccess } from '../../lib/error-events'
 import type { AnalysisResult } from '../../types/analysis'
 import type { Navigate } from '../../types/navigation'
 import { Metric } from '../ui/Metric'
+import './result.css'
 
 type ResultSummaryProps = {
   analysis?: AnalysisResult | null
