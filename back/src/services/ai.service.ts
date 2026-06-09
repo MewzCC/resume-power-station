@@ -14,7 +14,7 @@ import {
   type ResumeSegmentResult,
   type ResumeSegmentType,
 } from '../schemas/ai.js'
-import type { AnalyzeResumeInput, SegmentResumeInput } from '../schemas/resume.js'
+import type { AnalyzeResumeInput, GenerateResumeInput, SegmentResumeInput } from '../schemas/resume.js'
 import { safeJsonParse } from './json.service.js'
 import { renderOptimizedResumeMarkdown } from './resume-render.service.js'
 import { loadResumeOptimizerSkill } from './skill.service.js'
@@ -377,6 +377,129 @@ export async function segmentResumeText(input: SegmentResumeInput): Promise<Resu
   return normalizeSegmentResult(safeJsonParse<Record<string, unknown>>(raw))
 }
 
+export async function generateResumeMarkdown(input: GenerateResumeInput, templateGuide: string) {
+  if (env.mockAi) {
+    const markdown = `# ${input.name}
+
+> ${input.phone || '电话【待补充】'} ｜ ${input.email || '邮箱【待补充】'} ｜ ${input.city || '城市【待补充】'}
+
+## 求职意向
+
+${input.targetRole}
+
+## 个人简介
+
+${input.selfEvaluation || '围绕目标岗位补充真实经历、能力和成果。'}
+
+## 教育经历
+
+${input.education}
+
+## 专业技能
+
+${input.skills.split(/\n|；|;|、/).map((item) => item.trim()).filter(Boolean).map((item) => `- ${item}`).join('\n')}
+
+## 项目经历
+
+${input.projects.split(/\n{2,}/).map((block) => {
+      const lines = block.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+      const title = lines[0] ?? '项目【待补充】'
+      const bullets = lines.slice(1).slice(0, 4).map((line) => `- ${line}`)
+      return `### ${title}\n\n${bullets.length ? bullets.join('\n') : '- 【待补充：项目背景、职责和结果】'}`
+    }).join('\n\n')}
+
+## 实习 / 工作经历
+
+${input.internships || '- 【待补充：实习或工作经历】'}
+
+## 获奖与证书
+
+${input.awards ? input.awards.split(/\n|；|;|、/).map((item) => item.trim()).filter(Boolean).map((item) => `- ${item}`).join('\n') : '- 【待补充：奖项证书】'}
+`
+
+    return {
+      markdown,
+      summary: `已按「${templateGuide.slice(0, 24)}」模板整理为可投递简历。`,
+      suggestions: ['补充具体项目规模、职责和结果', '补充联系方式和奖项证书'],
+      keywords: input.targetRole ? [input.targetRole] : [],
+    }
+  }
+
+  const raw = await callChatModel({
+    model: env.fastOptimizeModel,
+    system: `你是资深中文简历撰写专家。你必须只根据用户提供的信息生成简历，不得编造公司、学校、时间、证书、数字和项目事实。
+缺失但必要的信息使用【待补充】占位。
+输出必须是合法 JSON，不输出解释。
+JSON 结构：
+{
+  "markdown": "完整 Markdown 简历",
+  "summary": "一句话说明本简历定位",
+  "suggestions": ["后续需要用户补充的真实信息"],
+  "keywords": ["岗位关键词"]
+}`,
+    user: `请按以下开源模板风格生成一份可直接投递和导出的 Markdown 简历。
+
+模板要求：
+${templateGuide}
+
+用户信息：
+- 姓名：${input.name}
+- 目标岗位：${input.targetRole}
+- 手机：${input.phone || '【待补充】'}
+- 邮箱：${input.email || '【待补充】'}
+- 城市：${input.city || '【待补充】'}
+- 求职阶段：${input.jobStage}
+- 输出语言：${input.outputLanguage}
+- 教育经历：
+${input.education}
+
+- 技能：
+${input.skills}
+
+- 项目/核心经历：
+${input.projects}
+
+- 实习/工作经历：
+${input.internships || '【待补充】'}
+
+- 奖项证书：
+${input.awards || '【待补充】'}
+
+- 自我评价：
+${input.selfEvaluation || '【待补充】'}
+
+- 目标 JD：
+${input.jobDescription || '无'}
+
+硬性要求：
+1. Markdown 必须以 "# ${input.name}" 开头。
+2. 必须包含：联系方式、求职意向、教育经历、专业技能、项目经历。
+3. 每条经历使用 "场景/动作/产物/结果" 表达，但真实数字缺失时使用【待补充】。
+4. 不允许捏造经历，不允许为了好看删除用户提供的重要事实。
+5. 控制在 1-2 页简历的信息密度。`,
+    temperature: 0.18,
+    timeoutMs: env.aiRequestTimeoutMs,
+    maxTokens: env.aiMaxOutputTokens,
+  })
+  const parsed = safeJsonParse<Record<string, unknown>>(raw)
+  const markdown = typeof parsed.markdown === 'string' ? parsed.markdown.trim() : ''
+
+  if (markdown.length < 80) {
+    throw new AiError('AI_JSON_INVALID', 'AI 生成简历返回格式异常，请稍后重试')
+  }
+
+  return {
+    markdown,
+    summary: typeof parsed.summary === 'string' ? parsed.summary : 'AI 已根据所选模板生成一份可编辑简历。',
+    suggestions: Array.isArray(parsed.suggestions)
+      ? parsed.suggestions.map((item) => String(item)).filter(Boolean)
+      : [],
+    keywords: Array.isArray(parsed.keywords)
+      ? parsed.keywords.map((item) => String(item)).filter(Boolean)
+      : [],
+  }
+}
+
 async function fastAnalyzeAndOptimizeResume(input: AnalyzeResumeInput): Promise<FullAiResult> {
   const compact = compactInput(input)
   const raw = await callChatModel({
@@ -449,6 +572,7 @@ export const promptVersions = {
   analysis: ANALYSIS_PROMPT_VERSION,
   optimize: env.aiFastMode ? FAST_OPTIMIZE_PROMPT_VERSION : OPTIMIZE_PROMPT_VERSION,
   segment: SEGMENT_PROMPT_VERSION,
+  generate: 'resume_generate_lapiscv_v1',
 }
 
 function mockAiResult(input: AnalyzeResumeInput): FullAiResult {

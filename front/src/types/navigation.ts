@@ -3,6 +3,7 @@ export type Page =
   | 'login'
   | 'register'
   | 'optimizer'
+  | 'generator'
   | 'result'
   | 'edit'
   | 'support'

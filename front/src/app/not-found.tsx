@@ -1,5 +1,6 @@
 import { Compass, Home, RotateCcw } from 'lucide-react'
 import type { Navigate } from '../types/navigation'
+import '../styles/route-state.css'
 
 type NotFoundPageProps = {
   go: Navigate

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ConfigProvider } from 'antd'
+import 'antd/dist/reset.css'
 import './App.css'
 import { AdminPage } from './app/admin/page'
 import { AuthPage } from './app/auth/page'
 import { DashboardHistoryPage } from './app/dashboard/history/page'
 import { DashboardResumesPage } from './app/dashboard/resumes/page'
 import { ForbiddenPage } from './app/forbidden/page'
+import { GeneratorPage } from './app/generator/page'
 import { NotFoundPage } from './app/not-found'
 import { HomePage } from './app/page'
 import { OptimizerPage } from './app/optimizer/page'
@@ -59,7 +62,35 @@ function App() {
   const showForbidden = needsAuth && !auth.isAuthenticated
 
   return (
-    <AppLayout
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#0f9f9a',
+          borderRadius: 8,
+          colorText: '#111827',
+          fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+        },
+        components: {
+          Button: {
+            controlHeightLG: 48,
+            fontWeight: 850,
+            primaryShadow: '0 18px 34px rgba(15, 159, 154, 0.2)',
+          },
+          Card: {
+            borderRadiusLG: 8,
+          },
+          Input: {
+            activeBorderColor: '#0f9f9a',
+            hoverBorderColor: 'rgba(15, 159, 154, 0.44)',
+          },
+          Select: {
+            activeBorderColor: '#0f9f9a',
+            hoverBorderColor: 'rgba(15, 159, 154, 0.44)',
+          },
+        },
+      }}
+    >
+      <AppLayout
       go={go}
       isAuthenticated={auth.isAuthenticated}
       isCheckingAuth={auth.isCheckingAuth}
@@ -115,6 +146,15 @@ function App() {
           usage={auth.usage}
         />
       )}
+      {!showForbidden && route.page === 'generator' && (
+        <GeneratorPage
+          go={go}
+          isAuthenticated={auth.isAuthenticated}
+          setAnalyzeResult={optimizer.setAnalyzeResult}
+          setUsage={auth.setUsage}
+          usage={auth.usage}
+        />
+      )}
       {!showForbidden && route.page === 'result' && <ResultPage analysis={optimizer.analysisResult} go={go} />}
       {!showForbidden && route.page === 'edit' && (
         <EditPage
@@ -143,7 +183,8 @@ function App() {
       {!showForbidden && route.page === 'admin' && <AdminPage />}
       {!showForbidden && route.page === 'forbidden' && <ForbiddenPage go={go} />}
       {!showForbidden && route.page === 'not-found' && <NotFoundPage go={go} path={route.path} />}
-    </AppLayout>
+      </AppLayout>
+    </ConfigProvider>
   )
 }
 

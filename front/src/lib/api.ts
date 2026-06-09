@@ -10,12 +10,15 @@ import type {
   EmailCodeScene,
   ExportResumePayload,
   ExportResumeResult,
+  GenerateResumePayload,
+  GeneratedResumeResult,
   HistoryQuery,
   OptimizeResumePayload,
   OptimizeStreamEvent,
   ParseResumeResult,
   ResumeHistoryItem,
   ResumeListItem,
+  ResumeTemplate,
   RestoreHistoryPayload,
   RestoreHistoryResult,
   SaveResumeVersionPayload,
@@ -405,6 +408,19 @@ export function createResume(payload: CreateResumePayload, requestOptions: Abort
     method: 'POST',
     body: payload,
     signal: requestOptions.signal,
+  })
+}
+
+export function listResumeTemplates() {
+  return request<{ items: ResumeTemplate[] }>('/api/resume-templates')
+}
+
+export function generateResume(payload: GenerateResumePayload, requestOptions: AbortableRequest = {}) {
+  return request<GeneratedResumeResult>('/api/resumes/generate', {
+    method: 'POST',
+    body: payload,
+    signal: requestOptions.signal,
+    timeoutMs: AI_ANALYSIS_TIMEOUT_MS,
   })
 }
 

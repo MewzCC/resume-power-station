@@ -1,4 +1,5 @@
 import type { ResumeChange } from '../../types/resume'
+import './resume.css'
 
 type MarkdownResumeProps = {
   markdown: string

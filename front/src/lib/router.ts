@@ -5,6 +5,7 @@ const pagePaths: Partial<Record<Page, string>> = {
   login: '/auth/login',
   register: '/auth/register',
   optimizer: '/optimizer',
+  generator: '/generator',
   result: '/optimizer/result/latest',
   edit: '/optimizer/edit/latest',
   support: '/support',
@@ -17,6 +18,7 @@ const pagePaths: Partial<Record<Page, string>> = {
 
 export const protectedPages = new Set<Page>([
   'optimizer',
+  'generator',
   'result',
   'edit',
   'dashboard-resumes',
@@ -47,6 +49,7 @@ export function parseRoute(pathname: string): RouteState {
   if (path === '/login' || path === '/auth/login') return route('login', path)
   if (path === '/register' || path === '/auth/register') return route('register', path)
   if (path === '/optimizer') return route('optimizer', path)
+  if (path === '/generator') return route('generator', path)
   if (segments[0] === 'optimizer' && segments[1] === 'result' && segments[2]) {
     return route('result', path, { id: segments[2] })
   }

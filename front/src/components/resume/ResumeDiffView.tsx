@@ -2,6 +2,7 @@ import { Check, Columns2, Maximize2, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import type { ResumeDiffData } from '../../types/resume'
 import { MarkdownResume } from './MarkdownResume'
+import './resume.css'
 
 type ResumeDiffViewProps = {
   diff: ResumeDiffData

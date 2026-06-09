@@ -3,6 +3,7 @@ import type { Page } from '../types/navigation'
 export const navItems: Array<{ id: Exclude<Page, 'forbidden' | 'not-found'>; label: string }> = [
   { id: 'home', label: '首页' },
   { id: 'optimizer', label: '免费优化' },
+  { id: 'generator', label: 'AI 生成' },
   { id: 'result', label: '分析结果' },
   { id: 'edit', label: '编辑导出' },
   { id: 'support', label: '赞助一下' },
