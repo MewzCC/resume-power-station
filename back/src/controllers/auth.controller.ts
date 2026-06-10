@@ -45,7 +45,7 @@ export async function registerController(request: FastifyRequest, reply: Fastify
   }
 
   try {
-    const result = await registerUser(parsed.data, request)
+    const result = await registerUser(parsed.data)
     reply.setCookie(authCookieName, result.token, getAuthCookieOptions())
     return ok({
       user: result.user,
@@ -66,7 +66,7 @@ export async function loginController(request: FastifyRequest, reply: FastifyRep
   }
 
   try {
-    const result = await loginUser(parsed.data, request)
+    const result = await loginUser(parsed.data)
     reply.setCookie(authCookieName, result.token, getAuthCookieOptions())
     return ok({
       user: result.user,
@@ -106,7 +106,7 @@ export async function emailCodeRegisterController(request: FastifyRequest, reply
   }
 
   try {
-    const result = await registerUserWithEmailCode(parsed.data, request)
+    const result = await registerUserWithEmailCode(parsed.data)
     reply.setCookie(authCookieName, result.token, getAuthCookieOptions())
     return ok({
       user: result.user,
@@ -130,7 +130,7 @@ export async function emailCodeLoginController(request: FastifyRequest, reply: F
   }
 
   try {
-    const result = await loginUserWithEmailCode(parsed.data, request)
+    const result = await loginUserWithEmailCode(parsed.data)
     reply.setCookie(authCookieName, result.token, getAuthCookieOptions())
     return ok({
       user: result.user,

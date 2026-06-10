@@ -59,7 +59,19 @@ export function useAuthStore() {
       void refreshSession()
     }, 0)
 
-    return () => window.clearTimeout(timeoutId)
+    const handleAuthExpired = () => {
+      setUser(null)
+      setUsage(null)
+      setError(null)
+      setStatus('guest')
+    }
+
+    window.addEventListener('resume-auth-expired', handleAuthExpired)
+
+    return () => {
+      window.clearTimeout(timeoutId)
+      window.removeEventListener('resume-auth-expired', handleAuthExpired)
+    }
   }, [refreshSession])
 
   function requestEmailCode(input: { email: string; scene: EmailCodeScene }) {

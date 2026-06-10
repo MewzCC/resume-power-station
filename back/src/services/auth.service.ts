@@ -1,10 +1,9 @@
 import type { FastifyRequest } from 'fastify'
 import crypto from 'node:crypto'
-import { sha256 } from '../lib/crypto.js'
 import { NotFoundError } from '../lib/domain-errors.js'
+import { env } from '../lib/env.js'
 import { hashPassword, verifyPassword } from '../lib/password.js'
 import { prisma } from '../lib/prisma.js'
-import { getClientIp } from '../lib/session.js'
 import type {
   EmailCodeLoginInput,
   EmailCodeRegisterInput,
@@ -15,7 +14,8 @@ import type {
 import { verifyEmailCode } from './email-code.service.js'
 
 export const authCookieName = 'resume_auth_token'
-const sessionMaxAgeSeconds = 60 * 60 * 24 * 30
+const authTokenMaxAgeSeconds = 60 * 60 * 24 * 3
+const authTokenSecret = env.jwtSecret || 'resume-power-station-dev-jwt-secret'
 
 export class AuthError extends Error {
   code:
@@ -38,6 +38,12 @@ export type AuthUser = {
   role: string
 }
 
+type JwtPayload = {
+  sub: string
+  iat: number
+  exp: number
+}
+
 function publicUser(user: AuthUser): AuthUser {
   return {
     id: user.id,
@@ -51,33 +57,107 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
 }
 
-function createRawToken() {
-  return crypto.randomBytes(32)
+function base64UrlEncode(input: Buffer | string) {
+  return Buffer.isBuffer(input) ? input.toString('base64url') : Buffer.from(input).toString('base64url')
 }
 
-function tokenToString(token: Buffer) {
-  return token.toString('base64url')
+function base64UrlDecode(input: string) {
+  return Buffer.from(input, 'base64url').toString('utf8')
 }
 
-function sessionExpiresAt() {
-  return new Date(Date.now() + sessionMaxAgeSeconds * 1000)
+function signToken(header: object, payload: JwtPayload) {
+  const encodedHeader = base64UrlEncode(JSON.stringify(header))
+  const encodedPayload = base64UrlEncode(JSON.stringify(payload))
+  const data = `${encodedHeader}.${encodedPayload}`
+  const signature = crypto
+    .createHmac('sha256', authTokenSecret)
+    .update(data)
+    .digest('base64url')
+  return `${data}.${signature}`
+}
+
+function createAuthToken(userId: string) {
+  const now = Math.floor(Date.now() / 1000)
+  return {
+    token: signToken(
+      { alg: 'HS256', typ: 'JWT' },
+      {
+        sub: userId,
+        iat: now,
+        exp: now + authTokenMaxAgeSeconds,
+      },
+    ),
+    expiresAt: new Date((now + authTokenMaxAgeSeconds) * 1000),
+  }
+}
+
+function verifyAuthToken(token: string): JwtPayload | null {
+  const parts = token.split('.')
+  if (parts.length !== 3) return null
+
+  const [encodedHeader, encodedPayload] = parts
+  const signature = parts[2]
+  if (!encodedHeader || !encodedPayload || !signature) {
+    return null
+  }
+
+  const expectedSignature = crypto
+    .createHmac('sha256', authTokenSecret)
+    .update(`${encodedHeader}.${encodedPayload}`)
+    .digest('base64url')
+
+  if (signature.length !== expectedSignature.length) {
+    return null
+  }
+
+  if (
+    !crypto.timingSafeEqual(
+      Buffer.from(signature, 'utf8'),
+      Buffer.from(expectedSignature, 'utf8'),
+    )
+  ) {
+    return null
+  }
+
+  try {
+    const payload = JSON.parse(base64UrlDecode(encodedPayload)) as Partial<JwtPayload>
+    if (
+      typeof payload.sub !== 'string'
+      || typeof payload.iat !== 'number'
+      || typeof payload.exp !== 'number'
+    ) {
+      return null
+    }
+
+    if (payload.exp * 1000 <= Date.now()) {
+      return null
+    }
+
+    return payload as JwtPayload
+  } catch {
+    return null
+  }
 }
 
 export function getAuthCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: sessionMaxAgeSeconds,
+    secure: env.nodeEnv === 'production',
+    maxAge: authTokenMaxAgeSeconds,
     path: '/',
   }
 }
 
-export async function registerUser(input: RegisterInput, request: FastifyRequest) {
+async function issueAuthSession(userId: string) {
+  return createAuthToken(userId)
+}
+
+export async function registerUser(input: RegisterInput) {
   const email = normalizeEmail(input.email)
   const existing = await prisma.user.findUnique({ where: { email } })
   if (existing) {
-    throw new AuthError('EMAIL_ALREADY_EXISTS', '该邮箱已注册，请直接登录')
+    throw new AuthError('EMAIL_ALREADY_EXISTS', '璇ラ偖绠卞凡娉ㄥ唽锛岃鐩存帴鐧诲綍')
   }
 
   const user = await prisma.user.create({
@@ -88,7 +168,7 @@ export async function registerUser(input: RegisterInput, request: FastifyRequest
     },
   })
 
-  const session = await createSession(user.id, request)
+  const session = await issueAuthSession(user.id)
   return {
     user: publicUser(user),
     token: session.token,
@@ -96,19 +176,19 @@ export async function registerUser(input: RegisterInput, request: FastifyRequest
   }
 }
 
-export async function loginUser(input: LoginInput, request: FastifyRequest) {
+export async function loginUser(input: LoginInput) {
   const email = normalizeEmail(input.email)
   const user = await prisma.user.findUnique({ where: { email } })
   if (!user) {
-    throw new AuthError('EMAIL_NOT_REGISTERED', '该邮箱尚未注册，请先免费注册')
+    throw new AuthError('EMAIL_NOT_REGISTERED', '璇ラ偖绠卞皻鏈敞鍐岋紝璇峰厛鍏嶈垂娉ㄥ唽')
   }
 
   const passwordMatched = await verifyPassword(input.password, user.passwordHash)
   if (!passwordMatched) {
-    throw new AuthError('PASSWORD_INCORRECT', '密码错误，请重新输入')
+    throw new AuthError('PASSWORD_INCORRECT', '瀵嗙爜閿欒锛岃閲嶆柊杈撳叆')
   }
 
-  const session = await createSession(user.id, request)
+  const session = await issueAuthSession(user.id)
   return {
     user: publicUser(user),
     token: session.token,
@@ -116,13 +196,13 @@ export async function loginUser(input: LoginInput, request: FastifyRequest) {
   }
 }
 
-export async function registerUserWithEmailCode(input: EmailCodeRegisterInput, request: FastifyRequest) {
+export async function registerUserWithEmailCode(input: EmailCodeRegisterInput) {
   const email = normalizeEmail(input.email)
   await verifyEmailCode(email, 'register', input.code)
 
   const existing = await prisma.user.findUnique({ where: { email } })
   if (existing) {
-    throw new AuthError('EMAIL_ALREADY_EXISTS', '该邮箱已注册，请直接登录')
+    throw new AuthError('EMAIL_ALREADY_EXISTS', '璇ラ偖绠卞凡娉ㄥ唽锛岃鐩存帴鐧诲綍')
   }
 
   const user = await prisma.user.create({
@@ -133,7 +213,7 @@ export async function registerUserWithEmailCode(input: EmailCodeRegisterInput, r
     },
   })
 
-  const session = await createSession(user.id, request)
+  const session = await issueAuthSession(user.id)
   return {
     user: publicUser(user),
     token: session.token,
@@ -141,16 +221,16 @@ export async function registerUserWithEmailCode(input: EmailCodeRegisterInput, r
   }
 }
 
-export async function loginUserWithEmailCode(input: EmailCodeLoginInput, request: FastifyRequest) {
+export async function loginUserWithEmailCode(input: EmailCodeLoginInput) {
   const email = normalizeEmail(input.email)
   await verifyEmailCode(email, 'login', input.code)
 
   const user = await prisma.user.findUnique({ where: { email } })
   if (!user) {
-    throw new AuthError('EMAIL_NOT_REGISTERED', '该邮箱尚未注册，请先免费注册')
+    throw new AuthError('EMAIL_NOT_REGISTERED', '璇ラ偖绠卞皻鏈敞鍐岋紝璇峰厛鍏嶈垂娉ㄥ唽')
   }
 
-  const session = await createSession(user.id, request)
+  const session = await issueAuthSession(user.id)
   return {
     user: publicUser(user),
     token: session.token,
@@ -164,7 +244,7 @@ export async function resetPasswordWithEmailCode(input: ResetPasswordInput) {
 
   const user = await prisma.user.findUnique({ where: { email } })
   if (!user) {
-    throw new AuthError('EMAIL_NOT_REGISTERED', '该邮箱尚未注册，请先免费注册')
+    throw new AuthError('EMAIL_NOT_REGISTERED', '璇ラ偖绠卞皻鏈敞鍐岋紝璇峰厛鍏嶈垂娉ㄥ唽')
   }
 
   await prisma.user.update({
@@ -174,31 +254,7 @@ export async function resetPasswordWithEmailCode(input: ResetPasswordInput) {
     },
   })
 
-  await prisma.userSession.deleteMany({
-    where: { userId: user.id },
-  })
-
   return { reset: true }
-}
-
-async function createSession(userId: string, request: FastifyRequest) {
-  const token = tokenToString(createRawToken())
-  const expiresAt = sessionExpiresAt()
-
-  await prisma.userSession.create({
-    data: {
-      userId,
-      tokenHash: sha256(token),
-      userAgent: request.headers['user-agent'],
-      ipHash: sha256(getClientIp(request)),
-      expiresAt,
-    },
-  })
-
-  return {
-    token,
-    expiresAt,
-  }
 }
 
 export async function getUserFromToken(token: string | undefined): Promise<AuthUser | null> {
@@ -206,45 +262,35 @@ export async function getUserFromToken(token: string | undefined): Promise<AuthU
     return null
   }
 
-  const session = await prisma.userSession.findUnique({
-    where: { tokenHash: sha256(token) },
-    include: { user: true },
-  })
-
-  if (!session) {
+  const payload = verifyAuthToken(token)
+  if (!payload) {
     return null
   }
 
-  if (session.expiresAt.getTime() <= Date.now()) {
-    await prisma.userSession.delete({ where: { id: session.id } }).catch(() => undefined)
+  const user = await prisma.user.findUnique({ where: { id: payload.sub } })
+  if (!user) {
     return null
   }
 
-  return publicUser(session.user)
+  return publicUser(user)
 }
 
 export async function requireAuthUser(token: string | undefined) {
   const user = await getUserFromToken(token)
   if (!user) {
-    throw new AuthError('UNAUTHENTICATED', '请先登录后再使用免费优化次数')
+    throw new AuthError('UNAUTHENTICATED', '璇峰厛鐧诲綍鍚庡啀浣跨敤鍏嶈垂浼樺寲娆℃暟')
   }
   return user
 }
 
-export async function logoutUser(token: string | undefined) {
-  if (!token) {
-    return
-  }
-
-  await prisma.userSession.delete({
-    where: { tokenHash: sha256(token) },
-  }).catch(() => undefined)
+export async function logoutUser(_token: string | undefined) {
+  return
 }
 
 export function authTokenFromRequest(request: FastifyRequest) {
   return request.cookies[authCookieName]
 }
 
-export function unauthenticatedNotFound(message = '资源不存在或无权访问') {
+export function unauthenticatedNotFound(message = '璧勬簮涓嶅瓨鍦ㄦ垨鏃犳潈璁块棶') {
   return new NotFoundError(message)
 }

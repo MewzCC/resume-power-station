@@ -90,8 +90,12 @@ const friendlyErrorMessages: Partial<Record<ApiError['code'], string>> = {
 function normalizeError(error: ApiError): ApiError {
   return {
     ...error,
-    message: friendlyErrorMessages[error.code] ?? error.message ?? '请求失败，请稍后重试。',
+    message: friendlyErrorMessages[error.code] ?? error.message ?? 'Request failed, please retry.',
   }
+}
+
+function notifyAuthExpired() {
+  window.dispatchEvent(new Event('resume-auth-expired'))
 }
 
 function isAbortError(error: unknown) {
@@ -205,6 +209,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     const error = normalizeError(payload.success
       ? { code: 'NETWORK_ERROR' as const, message: '请求失败，请稍后重试。' }
       : payload.error)
+    if (response.status === 401 || error.code === 'UNAUTHENTICATED') {
+      notifyAuthExpired()
+    }
+
     if (!silentErrors) {
       notifyError(error.message)
     }
@@ -319,6 +327,9 @@ export async function segmentResumeTextStream(
     const error = normalizeError(payload.success
       ? { code: 'NETWORK_ERROR' as const, message: '请求失败，请稍后重试。' }
       : payload.error)
+    if (response.status === 401 || error.code === 'UNAUTHENTICATED') {
+      notifyAuthExpired()
+    }
     notifyError(error.message)
     throw new ApiRequestError(error, response.status)
   }

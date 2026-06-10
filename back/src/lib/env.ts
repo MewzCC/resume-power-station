@@ -10,6 +10,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   webOrigin: process.env.WEB_ORIGIN ?? 'http://localhost:5173',
   appBaseUrl: process.env.APP_BASE_URL ?? 'http://localhost:3000',
+  jwtSecret: process.env.JWT_SECRET ?? 'resume-power-station-dev-jwt-secret',
   openAiApiKey: process.env.OPENAI_API_KEY ?? '',
   openAiBaseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
   analysisModel: process.env.OPENAI_MODEL_ANALYSIS ?? 'gpt-4.1-mini',
