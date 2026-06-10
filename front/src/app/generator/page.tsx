@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, KeyboardEvent } from 'react'
 import { Button, Card, Input, Select, Skeleton, Tag, Tooltip } from 'antd'
 import { ArrowLeft, Download, FileDown, Sparkles, WandSparkles } from 'lucide-react'
 import { ApiRequestError, generateResume, listResumeTemplates } from '../../lib/api'
 import { notifyError, notifySuccess } from '../../lib/error-events'
-import type { AnalyzeResumeResult, GenerateResumePayload, JobStage, OutputLanguage, ResumeTemplate, TodayUsage } from '../../types/api'
+import type {
+  AnalyzeResumeResult,
+  GenerateResumePayload,
+  JobStage,
+  OutputLanguage,
+  ResumeTemplate,
+  TodayUsage,
+} from '../../types/api'
 import type { Navigate } from '../../types/navigation'
 import { QuotaCard } from '../../components/ui/QuotaCard'
 import './generator.css'
@@ -103,6 +110,16 @@ export function GeneratorPage({ go, isAuthenticated, setAnalyzeResult, setUsage,
     setForm((current) => ({ ...current, [key]: value }))
   }
 
+  function selectTemplate(templateId: string) {
+    update('templateId', templateId)
+  }
+
+  function handleTemplateKeyDown(event: KeyboardEvent<HTMLDivElement>, templateId: string) {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    selectTemplate(templateId)
+  }
+
   async function runGenerate(action: 'edit' | 'pdf' | 'docx') {
     if (!canSubmit) return
 
@@ -133,9 +150,14 @@ export function GeneratorPage({ go, isAuthenticated, setAnalyzeResult, setUsage,
   return (
     <section className="page generator-page generator-layout">
       <div className="page-heading generator-heading">
-        <button className="icon-button" onClick={() => go('home')} type="button" aria-label="返回首页">
-          <ArrowLeft size={18} />
-        </button>
+        <Button
+          className="icon-button"
+          icon={<ArrowLeft size={18} />}
+          onClick={() => go('home')}
+          shape="circle"
+          type="text"
+          aria-label="返回首页"
+        />
         <div>
           <span className="eyebrow">开源模板生成</span>
           <h2>一键生成可下载简历</h2>
@@ -161,19 +183,22 @@ export function GeneratorPage({ go, isAuthenticated, setAnalyzeResult, setUsage,
             ) : (
               <div className="generator-template-grid">
                 {templates.map((template) => (
-                  <button
+                  <Card
                     className={form.templateId === template.id ? 'generator-template-card is-selected' : 'generator-template-card'}
                     key={template.id}
-                    onClick={() => update('templateId', template.id)}
+                    hoverable
+                    onClick={() => selectTemplate(template.id)}
+                    onKeyDown={(event) => handleTemplateKeyDown(event, template.id)}
+                    role="button"
+                    tabIndex={0}
                     style={{ '--generator-template-accent': template.accent } as CSSProperties & Record<string, string>}
-                    type="button"
                   >
                     <span className="generator-template-card__tone" />
                     <strong>{template.name}</strong>
                     <small>{template.scenario}</small>
                     <p>{template.description}</p>
                     <Tag color="cyan">{template.license.name}</Tag>
-                  </button>
+                  </Card>
                 ))}
               </div>
             )}
@@ -255,15 +280,15 @@ export function GeneratorPage({ go, isAuthenticated, setAnalyzeResult, setUsage,
 
             <div className="generator-language-row">
               {languageOptions.map((option) => (
-                <button
+                <Button
                   className={form.outputLanguage === option.value ? 'generator-language-card is-selected' : 'generator-language-card'}
                   key={option.value}
                   onClick={() => update('outputLanguage', option.value)}
-                  type="button"
+                  type="default"
                 >
                   <strong>{option.label}</strong>
                   <small>{option.hint}</small>
-                </button>
+                </Button>
               ))}
             </div>
           </section>
@@ -279,7 +304,7 @@ export function GeneratorPage({ go, isAuthenticated, setAnalyzeResult, setUsage,
               <Sparkles size={16} />
               <span>{selectedTemplate?.license.name ?? 'LapisCV open-source style'}</span>
             </div>
-            <Tooltip title={canSubmit ? '' : '请先补齐必填信息，且确认今日次数未用完'}>
+            <Tooltip title={canSubmit ? '' : '请先补齐必填信息，并确认今日次数未用完'}>
               <Button
                 block
                 className="generator-primary-button"

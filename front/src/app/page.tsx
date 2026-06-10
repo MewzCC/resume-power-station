@@ -1,5 +1,6 @@
-import { CloudUpload, FileDown, Heart, Sparkles, WandSparkles, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { Button } from 'antd'
+import { CloudUpload, FileDown, Heart, Sparkles, WandSparkles, Zap } from 'lucide-react'
 import { features } from '../lib/constants'
 import { listResumeVersionHistory } from '../lib/api'
 import { placeholderAnalysis } from '../lib/placeholders'
@@ -22,7 +23,7 @@ type HomePageProps = {
 function scoreToGrade(score: number) {
   if (score >= 85) return '优秀'
   if (score >= 75) return '良好'
-  if (score >= 60) return '可优化'
+  if (score >= 60) return '待优化'
   return '需加强'
 }
 
@@ -75,24 +76,21 @@ export function HomePage({ analysis, go, isAuthenticated, isCheckingAuth, usage 
           <Sparkles size={16} /> 公益免费版
         </span>
         <h1>
-          给大学生的
-          <span> 免费 AI </span>
-          简历优化助手
+          给大学生的 <span>免费 AI</span> 简历优化助手
         </h1>
         <p>
-          上传简历，粘贴目标岗位 JD，AI 帮你分析差距、优化表达、生成更适合投递的简历版本。
-          每天免费优化 3 次。
+          上传简历，粘贴目标岗位 JD，AI 帮你分析差距、优化表达、生成更适合投递的简历版本。每天免费优化 3 次。
         </p>
         <div className="hero-actions">
-          <button className="button button--primary" onClick={() => go('optimizer')} type="button">
-            <Zap size={18} fill="currentColor" /> 开始免费优化
-          </button>
-          <button className="button button--ghost" onClick={() => go('generator')} type="button">
-            <WandSparkles size={18} /> 一键生成简历
-          </button>
-          <button className="button button--ghost" onClick={() => go('support')} type="button">
-            <Heart size={18} /> 赞助一下
-          </button>
+          <Button className="button button--primary" icon={<Zap size={18} fill="currentColor" />} onClick={() => go('optimizer')} type="primary">
+            开始免费优化
+          </Button>
+          <Button className="button button--ghost" icon={<WandSparkles size={18} />} onClick={() => go('generator')} type="default">
+            一键生成简历
+          </Button>
+          <Button className="button button--ghost" icon={<Heart size={18} />} onClick={() => go('support')} type="default">
+            赞助一下
+          </Button>
         </div>
       </div>
 

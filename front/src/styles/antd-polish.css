@@ -1,0 +1,97 @@
+.ant-btn {
+  border-radius: 14px;
+  font-weight: 700;
+  box-shadow: none;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.ant-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ant-btn-primary {
+  background: linear-gradient(135deg, #0b9f9a 0%, #127c81 100%);
+  box-shadow: 0 18px 34px rgba(15, 159, 154, 0.2);
+}
+
+.ant-btn-default {
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+.button--primary.ant-btn {
+  background: linear-gradient(135deg, #0b9f9a 0%, #127c81 100%);
+  border-color: transparent;
+  color: #fff;
+}
+
+.button--ghost.ant-btn {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 159, 154, 0.22);
+  color: #0b5f65;
+}
+
+.button--small.ant-btn {
+  height: 38px;
+  padding-inline: 14px;
+}
+
+.ant-input,
+.ant-input-password,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-picker {
+  border-radius: 14px !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  box-shadow: none !important;
+}
+
+.ant-input:hover,
+.ant-input-affix-wrapper:hover,
+.ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+  border-color: rgba(15, 159, 154, 0.4) !important;
+}
+
+.ant-input:focus,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused .ant-select-selector {
+  border-color: #0f9f9a !important;
+  box-shadow: 0 0 0 4px rgba(15, 159, 154, 0.12) !important;
+}
+
+.ant-segmented {
+  background: rgba(241, 245, 249, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 4px;
+  border-radius: 16px;
+}
+
+.ant-segmented-item {
+  border-radius: 12px;
+  font-weight: 650;
+  color: #475569;
+}
+
+.ant-segmented-item-selected {
+  background: linear-gradient(135deg, rgba(15, 159, 154, 0.18), rgba(18, 124, 129, 0.22));
+  color: #0b5f65;
+}
+
+.ant-card {
+  border-radius: 18px;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+}
+
+.ant-dropdown-menu {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+}
+
+.ant-dropdown-menu-item {
+  padding-block: 10px;
+}

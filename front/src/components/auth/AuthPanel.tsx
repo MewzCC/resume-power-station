@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { motion } from 'framer-motion'
+import { Button, Input, Segmented } from 'antd'
 import { Hash, LockKeyhole, Mail, Send, ShieldCheck, UserRound, Zap } from 'lucide-react'
+import { motion } from 'framer-motion'
 import { ApiRequestError } from '../../lib/api'
 import { notifySuccess } from '../../lib/error-events'
 import type { EmailCodeScene, SendEmailCodeResult } from '../../types/api'
@@ -152,13 +153,11 @@ export function AuthPanel({
     : loginMethod === 'forgot'
       ? '找回密码'
       : '欢迎登录'
-  const submitText = isSubmitting
-    ? '正在处理...'
-    : isRegister
-      ? '注册并同步次数'
-      : loginMethod === 'forgot'
-        ? '重置密码'
-        : '登录并同步次数'
+  const submitText = isRegister
+    ? '注册并同步次数'
+    : loginMethod === 'forgot'
+      ? '重置密码'
+      : '登录并同步次数'
 
   return (
     <section className="page auth-page">
@@ -196,146 +195,131 @@ export function AuthPanel({
         </div>
 
         {!isRegister && (
-          <div className={`auth-methods auth-methods--${loginMethod === 'code' ? 'code' : 'password'}`} role="tablist" aria-label="登录方式">
-            <span className="auth-methods__glider" aria-hidden="true" />
-            <button
-              className={loginMethod === 'password' ? 'is-selected' : ''}
-              onClick={() => setLoginMethod('password')}
-              type="button"
-            >
-              密码登录
-            </button>
-            <button
-              className={loginMethod === 'code' ? 'is-selected' : ''}
-              onClick={() => setLoginMethod('code')}
-              type="button"
-            >
-              验证码登录
-            </button>
-          </div>
+          <Segmented<LoginMethod>
+            block
+            className="auth-methods"
+            onChange={(value) => setLoginMethod(value)}
+            options={[
+              { label: '密码登录', value: 'password' },
+              { label: '验证码登录', value: 'code' },
+            ]}
+            value={loginMethod === 'forgot' ? 'password' : loginMethod}
+          />
         )}
 
         {isRegister && (
           <label className="field auth-field">
             <span>昵称（可选）</span>
-            <div>
-              <UserRound size={18} />
-              <input
-                autoComplete="name"
-                maxLength={60}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="例：张同学"
-                value={name}
-              />
-            </div>
+            <Input
+              autoComplete="name"
+              maxLength={60}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="例如：张同学"
+              prefix={<UserRound size={18} />}
+              size="large"
+              value={name}
+            />
           </label>
         )}
 
         <label className="field auth-field">
           <span>邮箱</span>
-          <div>
-            <Mail size={18} />
-            <input
-              autoComplete="email"
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="student@example.com"
-              required
-              type="email"
-              value={email}
-            />
-          </div>
+          <Input
+            autoComplete="email"
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="student@example.com"
+            prefix={<Mail size={18} />}
+            required
+            size="large"
+            type="email"
+            value={email}
+          />
         </label>
 
         {(isRegister || loginMethod === 'password' || loginMethod === 'forgot') && (
           <label className="field auth-field">
             <span>{loginMethod === 'forgot' ? '新密码' : '密码'}</span>
-            <div>
-              <LockKeyhole size={18} />
-              <input
-                autoComplete={isRegister || loginMethod === 'forgot' ? 'new-password' : 'current-password'}
-                maxLength={128}
-                minLength={isRegister || loginMethod === 'forgot' ? 8 : 1}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder={isRegister || loginMethod === 'forgot' ? '至少 8 位' : '输入密码'}
-                required
-                type="password"
-                value={password}
-              />
-            </div>
+            <Input.Password
+              autoComplete={isRegister || loginMethod === 'forgot' ? 'new-password' : 'current-password'}
+              maxLength={128}
+              minLength={isRegister || loginMethod === 'forgot' ? 8 : 1}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder={isRegister || loginMethod === 'forgot' ? '至少 8 位' : '输入密码'}
+              prefix={<LockKeyhole size={18} />}
+              required
+              size="large"
+              value={password}
+            />
           </label>
         )}
 
         {(isRegister || loginMethod === 'forgot') && (
           <label className="field auth-field">
             <span>确认密码</span>
-            <div>
-              <LockKeyhole size={18} />
-              <input
-                autoComplete="new-password"
-                maxLength={128}
-                minLength={8}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                placeholder="再次输入密码"
-                required
-                type="password"
-                value={confirmPassword}
-              />
-            </div>
+            <Input.Password
+              autoComplete="new-password"
+              maxLength={128}
+              minLength={8}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              placeholder="再次输入密码"
+              prefix={<LockKeyhole size={18} />}
+              required
+              size="large"
+              value={confirmPassword}
+            />
           </label>
         )}
 
         {needsCode && (
           <label className="field auth-field">
             <span>邮箱验证码</span>
-            <div className="auth-code-control">
-              <Hash size={18} />
-              <input
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                maxLength={6}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="输入 6 位验证码"
-                required
-                value={code}
-              />
-              <button
-                className="auth-code-button"
-                disabled={isSendingCode || cooldown > 0}
-                onClick={handleSendCode}
-                type="button"
-              >
-                <Send size={15} />
-                {cooldown > 0 ? `${cooldown}s` : isSendingCode ? '发送中' : '获取验证码'}
-              </button>
-            </div>
+            <Input
+              addonAfter={(
+                <Button
+                  className="auth-code-button"
+                  disabled={isSendingCode || cooldown > 0}
+                  icon={<Send size={15} />}
+                  loading={isSendingCode}
+                  onClick={handleSendCode}
+                  type="text"
+                >
+                  {cooldown > 0 ? `${cooldown}s` : '获取验证码'}
+                </Button>
+              )}
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              maxLength={6}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="输入 6 位验证码"
+              prefix={<Hash size={18} />}
+              required
+              size="large"
+              value={code}
+            />
           </label>
         )}
 
         {error && <p className="form-feedback">{error}</p>}
 
-        <button className="button button--primary submit-button" disabled={isSubmitting} type="submit">
+        <Button block className="button button--primary submit-button" htmlType="submit" loading={isSubmitting} size="large" type="primary">
           {submitText}
-        </button>
+        </Button>
 
         {!isRegister && (
           <div className="auth-link-row">
-            <button
+            <Button
               className="auth-switch"
               onClick={() => setLoginMethod(loginMethod === 'forgot' ? 'password' : 'forgot')}
-              type="button"
+              type="link"
             >
               {loginMethod === 'forgot' ? '返回登录' : '忘记密码？'}
-            </button>
+            </Button>
           </div>
         )}
 
-        <button
-          className="auth-switch"
-          onClick={() => go(isRegister ? 'login' : 'register')}
-          type="button"
-        >
+        <Button className="auth-switch" onClick={() => go(isRegister ? 'login' : 'register')} type="link">
           {isRegister ? '已有账号？去登录' : '还没有账号？免费注册'}
-        </button>
+        </Button>
       </motion.form>
     </section>
   )

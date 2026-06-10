@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ConfigProvider } from 'antd'
 import 'antd/dist/reset.css'
+import './styles/antd-polish.css'
 import './App.css'
 import { AdminPage } from './app/admin/page'
 import { AuthPage } from './app/auth/page'

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent, DragEvent, MutableRefObject } from 'react'
+import type { MutableRefObject } from 'react'
+import { Button, Input, Progress, Segmented, Upload } from 'antd'
 import { motion } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, CloudUpload, Clock3, FileText, LockKeyhole, Sparkles, XCircle, Zap } from 'lucide-react'
 import './optimizer.css'
@@ -18,6 +19,9 @@ import type { Navigate } from '../../types/navigation'
 import { FormStep } from '../ui/FormStep'
 import { InfoNote } from '../ui/InfoNote'
 import { QuotaCard } from '../ui/QuotaCard'
+
+const { Dragger } = Upload
+const { TextArea } = Input
 
 type OptimizerFormProps = {
   canSubmit: boolean
@@ -64,30 +68,30 @@ const analysisStages = [
 ] as const
 
 const jobStageOptions: Array<{ value: JobStage; label: string; hint: string }> = [
-  { value: 'internship', label: '实习', hint: '突出基础、项目与可培养性' },
-  { value: 'campus', label: '校招', hint: '强调课程、竞赛与校园项目' },
-  { value: 'social', label: '社招', hint: '突出业务结果与独立交付' },
-  { value: 'graduate', label: '研究生', hint: '强调科研、论文与技术深度' },
-  { value: 'career_change', label: '转行', hint: '提炼迁移能力和岗位相关经历' },
-  { value: 'other', label: '其他', hint: '按通用求职场景优化' },
+  { value: 'internship', label: '实习', hint: '突出基础、项目与可培养性。' },
+  { value: 'campus', label: '校招', hint: '强调课程、竞赛与校园项目。' },
+  { value: 'social', label: '社招', hint: '突出业务结果与独立交付。' },
+  { value: 'graduate', label: '研究生', hint: '强调科研、论文与技术深度。' },
+  { value: 'career_change', label: '转行', hint: '提炼迁移能力和岗位相关经历。' },
+  { value: 'other', label: '其他', hint: '按通用求职场景优化。' },
 ]
 
 const optimizeLevelOptions: Array<{ value: OptimizeLevel; label: string; hint: string }> = [
-  { value: 'conservative', label: '保守', hint: '少改写，尽量保留原表达' },
-  { value: 'standard', label: '标准', hint: '平衡真实性与投递匹配度' },
-  { value: 'strong', label: '增强', hint: '更积极地重组表达和关键词' },
+  { value: 'conservative', label: '保守', hint: '少改写，尽量保留原表达。' },
+  { value: 'standard', label: '标准', hint: '平衡真实性与投递匹配度。' },
+  { value: 'strong', label: '增强', hint: '更积极地重组表达和关键词。' },
 ]
 
 const outputLanguageOptions: Array<{ value: OutputLanguage; label: string; hint: string }> = [
-  { value: 'zh', label: '中文', hint: '适合国内岗位投递' },
-  { value: 'en', label: '英文', hint: '适合外企、海外项目或英文 JD' },
+  { value: 'zh', label: '中文', hint: '适合国内岗位投递。' },
+  { value: 'en', label: '英文', hint: '适合外企、海外项目或英文 JD。' },
 ]
 
 const stageCopy: Record<OptimizeStreamEvent['stage'], { title: string; detail: string }> = {
   accepted: { title: '任务已开始', detail: '后端已接收请求，正在准备优化。' },
   checking_usage: { title: '校验使用次数', detail: '后端正在校验登录态和今日免费次数。' },
   loading_resume: { title: '整理简历材料', detail: '正在读取简历内容并合并目标岗位信息。' },
-  calling_ai: { title: '调用 AI 优化', detail: '快速模式正在一次性生成分析和结构化优化结果。' },
+  calling_ai: { title: '调用 AI 优化', detail: '正在一次性生成分析和结构化优化结果。' },
   saving_version: { title: '保存优化版本', detail: '正在生成 Markdown、保存版本和历史记录。' },
   done: { title: '优化完成', detail: '结果已生成，正在跳转到分析页。' },
   error: { title: '优化失败', detail: '本次没有完成，请稍后重试。' },
@@ -155,8 +159,7 @@ export function OptimizerForm({
   targetJob,
   usage,
 }: OptimizerFormProps) {
-  const [isParsing, setIsParsing] = useState(false)
-  const [isDraggingFile, setIsDraggingFile] = useState(false)
+  const [isParsing, setIsParsing] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const segmentTextBufferRef = useRef('')
   const currentStageIndex = activeStageIndex(elapsedSeconds)
@@ -237,28 +240,27 @@ export function OptimizerForm({
       setSourceResumeId(parsed.resumeId)
       setAnalysisFeedback(feedback)
 
-      if (cleanedText.length >= 80) {
-        try {
-          const segmented = await segmentResumeTextStream(
-            {
-              resumeText: cleanedText,
-              originalName: parsedName,
-            },
-            applySegmentStreamEvent,
-          )
-          setResumeText(segmented.text)
-          setSourceResumeId(undefined)
-          feedback = `文件已解析，AI 已整理出 ${segmented.sections.length} 个模块。`
-        } catch (segmentError) {
-          setSourceResumeId(undefined)
-          feedback = segmentError instanceof ApiRequestError
-            ? `AI 分块解析失败：${segmentError.message}`
-            : 'AI 分块解析失败，请稍后重试。'
-        } finally {
-        }
-      } else {
+      if (cleanedText.length < 80) {
         setSourceResumeId(undefined)
         throw new ApiRequestError({ code: 'PARSE_FAILED', message: '文件可用文本过少，无法进行 AI 分块解析，请改用文本粘贴。' })
+      }
+
+      try {
+        const segmented = await segmentResumeTextStream(
+          {
+            resumeText: cleanedText,
+            originalName: parsedName,
+          },
+          applySegmentStreamEvent,
+        )
+        setResumeText(segmented.text)
+        setSourceResumeId(undefined)
+        feedback = `文件已解析，AI 已整理出 ${segmented.sections.length} 个模块。`
+      } catch (segmentError) {
+        setSourceResumeId(undefined)
+        feedback = segmentError instanceof ApiRequestError
+          ? `AI 分块解析失败：${segmentError.message}`
+          : 'AI 分块解析失败，请稍后重试。'
       }
 
       setAnalysisFeedback(feedback)
@@ -267,39 +269,6 @@ export function OptimizerForm({
     } finally {
       setIsParsing(false)
     }
-  }
-
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    try {
-      await handleResumeFile(file)
-    } finally {
-      event.target.value = ''
-    }
-  }
-
-  function handleUploadDrag(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault()
-    event.stopPropagation()
-    if (event.type === 'dragenter' || event.type === 'dragover') {
-      setIsDraggingFile(true)
-      event.dataTransfer.dropEffect = 'copy'
-    }
-    if (event.type === 'dragleave') {
-      setIsDraggingFile(false)
-    }
-  }
-
-  async function handleUploadDrop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault()
-    event.stopPropagation()
-    setIsDraggingFile(false)
-
-    const file = event.dataTransfer.files?.[0]
-    if (!file) return
-    await handleResumeFile(file)
   }
 
   function handleCancelAnalyze() {
@@ -401,9 +370,7 @@ export function OptimizerForm({
   return (
     <section className="page optimizer-layout">
       <div className="page-heading optimizer-heading">
-        <button className="icon-button" onClick={() => go('home')} type="button" aria-label="返回首页">
-          <ArrowLeft size={18} />
-        </button>
+        <Button className="icon-button" icon={<ArrowLeft size={18} />} onClick={() => go('home')} shape="circle" type="text" aria-label="返回首页" />
         <div>
           <span className="eyebrow">免费优化流程</span>
           <h2>上传简历并填写目标岗位</h2>
@@ -417,41 +384,47 @@ export function OptimizerForm({
             <strong>登录后使用免费优化次数</strong>
             <p>按北京时间每天重置免费次数。</p>
           </div>
-          <button className="button button--primary button--small" onClick={() => go('login')} type="button">
+          <Button className="button button--primary button--small" onClick={() => go('login')} type="primary">
             去登录
-          </button>
+          </Button>
         </motion.article>
       )}
 
       <form className="form-card" onSubmit={(event) => event.preventDefault()}>
         <FormStep index={1} title="上传或粘贴简历">
-          <label
-            className={`upload-zone ${hasUploadedFile ? 'upload-zone--ready' : ''} ${isDraggingFile ? 'upload-zone--dragging' : ''}`}
-            onDragEnter={handleUploadDrag}
-            onDragLeave={handleUploadDrag}
-            onDragOver={handleUploadDrag}
-            onDrop={handleUploadDrop}
+          <Dragger
+            accept=".pdf,.doc,.docx,.txt,.md,.markdown"
+            beforeUpload={(file) => {
+              void handleResumeFile(file)
+              return Upload.LIST_IGNORE
+            }}
+            className={`upload-zone ${hasUploadedFile ? 'upload-zone--ready' : ''}`}
+            disabled={isParsing || isAnalyzing}
+            fileList={[]}
+            multiple={false}
+            showUploadList={false}
           >
-            {hasUploadedFile ? <FileText size={34} /> : <CloudUpload size={36} />}
-            <strong>{isParsing ? '正在解析简历...' : hasUploadedFile ? originalName ?? '已填写简历正文' : '点击或拖动简历到此处上传简历文件'}</strong>
-            <span>
-              {isDraggingFile
-                ? '松开鼠标即可上传并解析文件'
-                : hasUploadedFile
-                ? `已读取 ${resumeText.length} 字，可点击这里重新上传`
-                : '支持 PDF / Word / Markdown / TXT，文件不超过 10MB'}
-            </span>
+            <div className="upload-zone__icon">
+              {hasUploadedFile ? <FileText size={34} /> : <CloudUpload size={36} />}
+            </div>
+            <div className="upload-zone__content">
+              <strong>{isParsing ? '正在解析简历...' : hasUploadedFile ? originalName ?? '已填写简历正文' : '点击或拖动简历到此处上传'}</strong>
+              <span>{hasUploadedFile ? `已读取 ${resumeText.length} 字，可重新上传覆盖。` : '支持 PDF / Word / Markdown / TXT，文件不超过 10MB'}</span>
+            </div>
             {hasUploadedFile && (
-              <em>
-                <CheckCircle2 size={16} />
-                文件已解析，下面的正文可继续修改
-              </em>
+              <div className="upload-zone__status">
+                <em>
+                  <CheckCircle2 size={16} />
+                  文件已解析，下面正文可继续修改
+                </em>
+              </div>
             )}
-            <input type="file" accept=".pdf,.doc,.docx,.txt,.md,.markdown" onChange={handleFileChange} />
-          </label>
+          </Dragger>
+
           <label className="field">
             <span>或粘贴简历内容</span>
-            <textarea
+            <TextArea
+              autoSize={{ minRows: 6, maxRows: 12 }}
               value={resumeText}
               onChange={(event) => {
                 setResumeText(event.target.value)
@@ -464,6 +437,7 @@ export function OptimizerForm({
               {resumeText.length} / 12000 {resumeTooShort ? '，简历正文至少需要 200 字' : ''}
             </small>
           </label>
+
           {resumeSections.length > 0 && (
             <div className="resume-section-preview" aria-label="已识别的简历模块">
               <div>
@@ -478,13 +452,6 @@ export function OptimizerForm({
                   </li>
                 ))}
               </ul>
-              {/* <button
-                type="button"
-                disabled={isSegmenting || isAnalyzing || isParsing}
-                onClick={handleAiSegment}
-              >
-                {isSegmenting ? 'AI 分块中...' : 'AI 分块整理'}
-              </button> */}
             </div>
           )}
         </FormStep>
@@ -494,7 +461,8 @@ export function OptimizerForm({
             <span>
               目标岗位 <b>*</b>
             </span>
-            <input
+            <Input
+              size="large"
               value={targetJob}
               onChange={(event) => setTargetJob(event.target.value)}
               placeholder="例如：产品经理、数据分析师、前端工程师"
@@ -502,7 +470,8 @@ export function OptimizerForm({
           </label>
           <label className="field">
             <span>岗位 JD（可选）</span>
-            <textarea
+            <TextArea
+              autoSize={{ minRows: 5, maxRows: 10 }}
               value={jobDescription}
               onChange={(event) => setJobDescription(event.target.value)}
               placeholder="将 JD 粘贴在这里，不填也可以。"
@@ -513,51 +482,33 @@ export function OptimizerForm({
         <FormStep index={3} title="选择优化方式">
           <div className="option-group">
             <span className="option-group__label">简历类型</span>
-            <div className="choice-grid choice-grid--dense">
-              {jobStageOptions.map((option) => (
-                <button
-                  type="button"
-                  className={jobStage === option.value ? 'choice-card is-selected' : 'choice-card'}
-                  onClick={() => setJobStage(option.value)}
-                  key={option.value}
-                >
-                  <strong>{option.label}</strong>
-                  <small>{option.hint}</small>
-                </button>
-              ))}
-            </div>
+            <Segmented
+              block
+              options={jobStageOptions.map((option) => ({ label: option.label, value: option.value }))}
+              onChange={(value) => setJobStage(value)}
+              value={jobStage}
+            />
+            <small>{jobStageOptions.find((option) => option.value === jobStage)?.hint}</small>
           </div>
           <div className="option-group">
             <span className="option-group__label">优化强度</span>
-            <div className="choice-grid">
-              {optimizeLevelOptions.map((option) => (
-                <button
-                  type="button"
-                  className={optimizeLevel === option.value ? 'choice-card is-selected' : 'choice-card'}
-                  onClick={() => setOptimizeLevel(option.value)}
-                  key={option.value}
-                >
-                  <strong>{option.label}</strong>
-                  <small>{option.hint}</small>
-                </button>
-              ))}
-            </div>
+            <Segmented
+              block
+              options={optimizeLevelOptions.map((option) => ({ label: option.label, value: option.value }))}
+              onChange={(value) => setOptimizeLevel(value)}
+              value={optimizeLevel}
+            />
+            <small>{optimizeLevelOptions.find((option) => option.value === optimizeLevel)?.hint}</small>
           </div>
           <div className="option-group">
             <span className="option-group__label">简历语言</span>
-            <div className="choice-grid choice-grid--language">
-              {outputLanguageOptions.map((option) => (
-                <button
-                  type="button"
-                  className={outputLanguage === option.value ? 'choice-card is-selected' : 'choice-card'}
-                  onClick={() => setOutputLanguage(option.value)}
-                  key={option.value}
-                >
-                  <strong>{option.label}</strong>
-                  <small>{option.hint}</small>
-                </button>
-              ))}
-            </div>
+            <Segmented
+              block
+              options={outputLanguageOptions.map((option) => ({ label: option.label, value: option.value }))}
+              onChange={(value) => setOutputLanguage(value)}
+              value={outputLanguage}
+            />
+            <small>{outputLanguageOptions.find((option) => option.value === outputLanguage)?.hint}</small>
           </div>
         </FormStep>
 
@@ -580,9 +531,7 @@ export function OptimizerForm({
                 {formatElapsed(elapsedSeconds)}
               </span>
             </div>
-            <div className="analysis-progress-track" aria-label={`分析进度 ${Math.round(progress)}%`}>
-              <i style={{ width: `${progress}%` }} />
-            </div>
+            <Progress percent={Math.round(progress)} showInfo={false} strokeColor="#0f9f9a" trailColor="rgba(15, 159, 154, 0.12)" />
             <div className="analysis-stage-list">
               {analysisStages.map((stage, index) => {
                 const done = index < currentStageIndex
@@ -597,22 +546,25 @@ export function OptimizerForm({
             </div>
             <div className="analysis-progress-footer">
               <p className="analysis-progress-note">{waitingTip}</p>
-              <button className="button button--ghost button--small analysis-cancel-button" onClick={handleCancelAnalyze} type="button">
-                <XCircle size={16} />
+              <Button className="button button--ghost button--small analysis-cancel-button" icon={<XCircle size={16} />} onClick={handleCancelAnalyze}>
                 取消分析
-              </button>
+              </Button>
             </div>
           </motion.article>
         )}
 
-        <button
+        <Button
+          block
           className="button button--primary submit-button"
           disabled={!canSubmit || isAnalyzing || usage?.remaining === 0}
+          icon={<Zap size={18} fill="currentColor" />}
+          loading={isAnalyzing}
           onClick={handleAnalyze}
-          type="button"
+          size="large"
+          type="primary"
         >
-          <Zap size={18} fill="currentColor" /> {isAnalyzing ? `分析中 ${formatElapsed(elapsedSeconds)}` : '开始免费 AI 分析'}
-        </button>
+          {isAnalyzing ? `分析中 ${formatElapsed(elapsedSeconds)}` : '开始免费 AI 分析'}
+        </Button>
       </form>
 
       <aside className="sticky-aside">

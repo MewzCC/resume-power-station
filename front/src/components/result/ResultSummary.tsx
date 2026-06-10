@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Copy, Share2 } from 'lucide-react'
 import { placeholderAnalysis } from '../../lib/placeholders'
 import { notify, notifySuccess } from '../../lib/error-events'
@@ -31,8 +32,9 @@ export function ResultSummary({ analysis, go }: ResultSummaryProps) {
           {isPlaceholder && <p className="page-subtitle">完成一次 AI 分析后，这里会展示真实的分析内容。</p>}
         </div>
         <div className="result-heading-actions">
-          <button
+          <Button
             className="button button--ghost"
+            icon={<Share2 size={16} />}
             onClick={() => {
               if (!data.analysisId) {
                 notify('分享结果需要后端返回 analysisId 后生成分享链接。')
@@ -40,16 +42,16 @@ export function ResultSummary({ analysis, go }: ResultSummaryProps) {
               }
               notifySuccess('分享链接已准备好。')
             }}
-            type="button"
+            type="default"
           >
-            <Share2 size={16} /> 分享结果
-          </button>
-          <button className="button button--primary" onClick={() => go('edit')} type="button">
+            分享结果
+          </Button>
+          <Button className="button button--primary" onClick={() => go('edit')} type="primary">
             查看优化版简历
-          </button>
-          <button className="button button--ghost" onClick={() => notifySuccess('已复制当前分析内容。')} type="button">
-            <Copy size={16} /> 复制结果
-          </button>
+          </Button>
+          <Button className="button button--ghost" icon={<Copy size={16} />} onClick={() => notifySuccess('已复制当前分析内容。')} type="default">
+            复制结果
+          </Button>
         </div>
       </div>
 

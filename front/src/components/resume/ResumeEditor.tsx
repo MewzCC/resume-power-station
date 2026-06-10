@@ -1,8 +1,11 @@
+import { Input, Segmented } from 'antd'
 import { CheckCircle2, FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { buildEditorSections } from '../../lib/analysis-adapter'
 import type { OptimizedResume, ResumeEditorSection } from '../../types/resume'
 import './resume.css'
+
+const { TextArea } = Input
 
 type ResumeEditorProps = {
   optimizedResume?: OptimizedResume | null
@@ -25,16 +28,12 @@ export function ResumeEditor({ optimizedResume, onSectionsChange }: ResumeEditor
   return (
     <>
       <aside className="editor-tabs" aria-label="简历模块">
-        {sections.map((item) => (
-          <button
-            className={item.id === activeSection?.id ? 'is-active' : ''}
-            key={item.id}
-            onClick={() => setActiveId(item.id)}
-            type="button"
-          >
-            {item.label}
-          </button>
-        ))}
+        <Segmented
+          block
+          onChange={(value) => setActiveId(value)}
+          options={sections.map((item) => ({ label: item.label, value: item.id }))}
+          value={activeSection?.id}
+        />
       </aside>
 
       <article className="resume-editor">
@@ -58,10 +57,11 @@ export function ResumeEditor({ optimizedResume, onSectionsChange }: ResumeEditor
               </div>
               <label className="diff-panel diff-panel--optimized">
                 <span>优化后</span>
-                <textarea
+                <TextArea
                   key={activeSection.id}
                   defaultValue={activeSection.optimized}
                   onBlur={(event) => updateSection(event.target.value)}
+                  autoSize={{ minRows: 8, maxRows: 18 }}
                 />
               </label>
             </div>

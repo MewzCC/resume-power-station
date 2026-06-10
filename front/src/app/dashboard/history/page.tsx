@@ -1,5 +1,17 @@
+import { Button, Checkbox, Input, Select } from 'antd'
+import {
+  Archive,
+  Eye,
+  FileText,
+  Filter,
+  History,
+  Loader2,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Undo2,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Archive, Eye, FileText, Filter, History, Loader2, RefreshCw, RotateCcw, Search, Undo2 } from 'lucide-react'
 import './history.css'
 import {
   ApiRequestError,
@@ -76,12 +88,12 @@ function normalizeIssue(item: unknown, index: number): AnalysisIssue {
     const level: AnalysisIssue['level'] = rawLevel === 'high' || rawLevel === 'low' ? rawLevel : 'medium'
     return {
       level,
-      text: String(record.text ?? record.title ?? record.problem ?? '待确认问题'),
+      text: String(record.text ?? record.title ?? record.problem ?? '待完善问题'),
       suggestion: typeof record.suggestion === 'string' ? record.suggestion : undefined,
     }
   }
 
-  return { level: 'medium', text: '待确认问题' }
+  return { level: 'medium', text: '待完善问题' }
 }
 
 function fallbackDiff(detail: ResumeVersionHistoryDetail): ResumeDiffData {
@@ -315,7 +327,7 @@ export function DashboardHistoryPage({
         notifySuccess('已取消归档。')
       } else {
         await archiveResumeVersionHistory(item.historyId)
-        notifySuccess('已归档该历史记录。')
+        notifySuccess('历史记录已归档。')
       }
       await fetchHistory()
       if (activeId === item.historyId) setDetail(null)
@@ -331,32 +343,41 @@ export function DashboardHistoryPage({
       <div className="page-heading history-heading">
         <div>
           <span className="eyebrow">历史版本</span>
-          <h2>查看之前的简历优化数据</h2>
-          <p className="page-subtitle">按后端历史版本快照回显分析结果、优化版简历和可恢复的表单参数。</p>
+          <h2>查看之前的简历优化记录</h2>
+          <p className="page-subtitle">按后端历史版本快照回看分析结果、优化版简历和可恢复的表单参数。</p>
         </div>
-        <button className="button button--ghost" onClick={() => fetchHistory()} type="button">
-          <RefreshCw size={16} /> 刷新
-        </button>
+        <Button className="button button--ghost" onClick={() => fetchHistory()} icon={<RefreshCw size={16} />}>
+          刷新
+        </Button>
       </div>
 
       <div className="history-filters">
         <label className="history-search">
           <Search size={18} />
-          <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="搜索文件名、标题或岗位" />
+          <Input
+            value={q}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="搜索文件名、标题或岗位"
+            allowClear
+            bordered={false}
+          />
         </label>
         <label className="history-select">
           <Filter size={17} />
-          <select value={targetRole} onChange={(event) => setTargetRoleFilter(event.target.value)}>
-            <option value="">全部岗位</option>
-            {roles.map((role) => (
-              <option value={role} key={role}>{role}</option>
-            ))}
-          </select>
+          <Select
+            value={targetRole || undefined}
+            onChange={(value) => setTargetRoleFilter(value ?? '')}
+            placeholder="全部岗位"
+            options={[
+              { value: '', label: '全部岗位' },
+              ...roles.map((role) => ({ value: role, label: role })),
+            ]}
+            variant="borderless"
+          />
         </label>
-        <label className="history-archive-toggle">
-          <input type="checkbox" checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)} />
+        <Checkbox checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)}>
           包含已归档
-        </label>
+        </Checkbox>
       </div>
 
       <div className="history-layout">
@@ -372,7 +393,9 @@ export function DashboardHistoryPage({
             <div className="history-state history-state--error">
               <strong>加载失败</strong>
               <span>{error}</span>
-              <button className="button button--ghost button--small" onClick={() => fetchHistory()} type="button">重试</button>
+              <Button className="button button--ghost button--small" onClick={() => fetchHistory()} icon={<RefreshCw size={14} />}>
+                重试
+              </Button>
             </div>
           )}
 
@@ -381,7 +404,9 @@ export function DashboardHistoryPage({
               <History size={28} />
               <strong>还没有历史记录</strong>
               <span>完成一次 AI 优化后，后端返回的版本快照会出现在这里。</span>
-              <button className="button button--primary button--small" onClick={() => go('optimizer')} type="button">去优化简历</button>
+              <Button className="button button--primary button--small" onClick={() => go('optimizer')}>
+                去优化简历
+              </Button>
             </div>
           )}
 
@@ -408,31 +433,38 @@ export function DashboardHistoryPage({
               </div>
 
               <div className="history-actions">
-                <button onClick={() => loadDetail(item.historyId)} type="button">
-                  <Eye size={15} /> 详情
-                </button>
-                <button onClick={() => openResult(item.historyId)} type="button">
-                  <FileText size={15} /> 分析
-                </button>
-                <button onClick={() => openEditor(item.historyId)} type="button">
-                  <FileText size={15} /> 编辑
-                </button>
-                <button disabled={!item.canRestore || detailLoadingId === item.historyId} onClick={() => restoreHistory(item.historyId)} type="button">
-                  <RotateCcw size={15} /> 恢复
-                </button>
-                <button onClick={() => toggleArchive(item)} type="button">
-                  {item.archived ? <Undo2 size={15} /> : <Archive size={15} />}
+                <Button onClick={() => loadDetail(item.historyId)} icon={<Eye size={15} />} type="text">
+                  详情
+                </Button>
+                <Button onClick={() => openResult(item.historyId)} icon={<FileText size={15} />} type="text">
+                  分析
+                </Button>
+                <Button onClick={() => openEditor(item.historyId)} icon={<FileText size={15} />} type="text">
+                  编辑
+                </Button>
+                <Button
+                  disabled={!item.canRestore || detailLoadingId === item.historyId}
+                  onClick={() => restoreHistory(item.historyId)}
+                  icon={<RotateCcw size={15} />}
+                  type="text"
+                >
+                  恢复
+                </Button>
+                <Button onClick={() => toggleArchive(item)} icon={item.archived ? <Undo2 size={15} /> : <Archive size={15} />} type="text">
                   {item.archived ? '取消归档' : '归档'}
-                </button>
+                </Button>
               </div>
             </article>
           ))}
 
           {!isLoading && !error && hasMore && (
-            <button className="button button--ghost history-more" disabled={isLoadingMore} onClick={() => fetchHistory(nextCursor ?? undefined, true)} type="button">
-              {isLoadingMore ? <Loader2 className="spin" size={16} /> : null}
+            <Button
+              className="button button--ghost history-more"
+              loading={isLoadingMore}
+              onClick={() => fetchHistory(nextCursor ?? undefined, true)}
+            >
               {isLoadingMore ? '加载中...' : '加载更多'}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -464,14 +496,20 @@ export function DashboardHistoryPage({
               </p>
 
               <div className="history-preview">
-                <span>优化版 Markdown 预览</span>
+                <span>优化后 Markdown 预览</span>
                 <pre>{previewText(detail.diff?.afterMarkdown ?? detail.lapisMarkdown ?? detail.optimizedResume?.markdown ?? detail.markdownPreview)}</pre>
               </div>
 
               <div className="history-detail__actions">
-                <button className="button button--primary" onClick={() => openEditor(detail.historyId)} type="button">查看并编辑</button>
-                <button className="button button--ghost" onClick={() => openResult(detail.historyId)} type="button">查看分析结果</button>
-                <button className="button button--ghost" onClick={() => refillOptimizer(detail.historyId)} type="button">回填优化表单</button>
+                <Button className="button button--primary" onClick={() => openEditor(detail.historyId)} type="primary">
+                  查看并编辑
+                </Button>
+                <Button className="button button--ghost" onClick={() => openResult(detail.historyId)}>
+                  查看分析结果
+                </Button>
+                <Button className="button button--ghost" onClick={() => refillOptimizer(detail.historyId)}>
+                  回填优化表单
+                </Button>
               </div>
             </>
           )}

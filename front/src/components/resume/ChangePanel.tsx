@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ChevronDown, ListFilter } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ResumeChange, ResumeChangeType } from '../../types/resume'
@@ -43,15 +44,15 @@ export function ChangePanel({ changes }: ChangePanelProps) {
 
       <div className="change-filter" role="tablist" aria-label="修改类型筛选">
         {(['all', 'added', 'optimized', 'removed'] as const).map((item) => (
-          <button
+          <Button
             aria-selected={filter === item}
             className={filter === item ? 'is-active' : ''}
             key={item}
             onClick={() => setFilter(item)}
-            type="button"
+            type="text"
           >
             {labels[item]}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -63,12 +64,12 @@ export function ChangePanel({ changes }: ChangePanelProps) {
               {section} <span>({items.length} 处)</span>
             </h3>
             {items.map((item) => (
-              <button className="change-item" key={item.id} onClick={() => scrollToChange(item.id)} type="button">
+              <Button className="change-item" key={item.id} onClick={() => scrollToChange(item.id)} type="text">
                 <span className={`change-tag change-tag--${item.type}`}>{labels[item.type]}</span>
                 <strong>{item.title ?? item.reason}</strong>
                 <p>{item.after ?? item.before ?? item.impact}</p>
                 {item.impact && <small>{item.impact}</small>}
-              </button>
+              </Button>
             ))}
           </section>
         ))}

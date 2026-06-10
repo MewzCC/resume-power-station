@@ -1,3 +1,4 @@
+import { Button, Segmented } from 'antd'
 import { FileText } from 'lucide-react'
 import { buildPreviewData } from '../../lib/analysis-adapter'
 import type { Navigate } from '../../types/navigation'
@@ -26,10 +27,15 @@ export function ResumePreview({ exportStatus, go, onOpenPreview, optimizedResume
 
   return (
     <aside className="resume-preview">
-      <div className="lapis-switch">
-        <button className={data.theme === 'lapis-cv' ? 'is-selected' : ''} type="button">LapisCV</button>
-        <button className={data.theme === 'lapis-cv-serif' ? 'is-selected' : ''} type="button">Serif</button>
-      </div>
+      <Segmented
+        block
+        className="lapis-switch"
+        options={[
+          { label: 'LapisCV', value: 'lapis-cv' },
+          { label: 'Serif', value: 'lapis-cv-serif' },
+        ]}
+        value={data.theme}
+      />
       <div className="paper-preview">
         {data.isPlaceholder && <span className="preview-badge">预览</span>}
         <h4>{data.name}</h4>
@@ -38,9 +44,7 @@ export function ResumePreview({ exportStatus, go, onOpenPreview, optimizedResume
           {data.lines.map((line) => <span key={line}>{line}</span>)}
         </div>
         {totalSections > 0 && <small className="preview-count">{totalSections} 个模块</small>}
-        <button className="play-button" onClick={onOpenPreview} type="button" aria-label="打开全局预览">
-          <FileText size={22} />
-        </button>
+        <Button className="play-button" icon={<FileText size={22} />} onClick={onOpenPreview} shape="circle" type="default" aria-label="打开全局预览" />
       </div>
       {exportStatus?.state === 'running' && (
         <div className="progress-toast">
@@ -48,9 +52,9 @@ export function ResumePreview({ exportStatus, go, onOpenPreview, optimizedResume
           <div><i style={{ width: `${progress}%` }} /></div>
         </div>
       )}
-      <button className="button button--ghost" onClick={() => go('support')} type="button" style={{ margin: '5px 0' }}>
+      <Button className="button button--ghost" onClick={() => go('support')} style={{ margin: '5px 0' }} type="default">
         去赞助支持
-      </button>
+      </Button>
     </aside>
   )
 }

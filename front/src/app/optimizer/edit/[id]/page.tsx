@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Copy, Download, Eye, FileDown, Save, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { ChangePanel } from '../../../../components/resume/ChangePanel'
@@ -55,9 +56,7 @@ export function EditPage({ optimizedResume, resumeId, versionId }: EditPageProps
   }
 
   useEffect(() => {
-    if (!canUseRemoteVersion || optimizedResume?.diff) return
-
-    if (!remoteVersion) return
+    if (!canUseRemoteVersion || optimizedResume?.diff || !remoteVersion) return
 
     void getResumeDiff(remoteVersion.resumeId, remoteVersion.versionId)
       .then((data) => setRemoteDiff({ key: `${remoteVersion.resumeId}:${remoteVersion.versionId}`, data }))
@@ -130,21 +129,31 @@ export function EditPage({ optimizedResume, resumeId, versionId }: EditPageProps
         )}
 
         <div className="editor-toolbar compare-toolbar">
-          <button className="icon-action" disabled={isSaving} onClick={handleSave} type="button">
-            <Save size={18} />{isSaving ? '保存中' : '保存版本'}
-          </button>
-          <button className="icon-action" onClick={copyMarkdown} type="button">
-            <Copy size={18} />复制 Markdown
-          </button>
-          <button className="icon-action" onClick={() => setIsPreviewOpen(true)} type="button">
-            <Eye size={18} />全局预览
-          </button>
-          <button className="icon-action" disabled={isExporting === 'docx'} onClick={() => handleExport('docx')} type="button">
-            <Download size={18} />{isExporting === 'docx' ? '导出中' : '导出 Word'}
-          </button>
-          <button className="icon-action" disabled={isExporting === 'pdf'} onClick={() => handleExport('pdf')} type="button">
-            <FileDown size={18} />{isExporting === 'pdf' ? '导出中' : '导出 PDF'}
-          </button>
+          <Button className="icon-action" loading={isSaving} onClick={handleSave} icon={<Save size={18} />}>
+            {isSaving ? '保存中' : '保存版本'}
+          </Button>
+          <Button className="icon-action" onClick={copyMarkdown} icon={<Copy size={18} />}>
+            复制 Markdown
+          </Button>
+          <Button className="icon-action" onClick={() => setIsPreviewOpen(true)} icon={<Eye size={18} />}>
+            全局预览
+          </Button>
+          <Button
+            className="icon-action"
+            loading={isExporting === 'docx'}
+            onClick={() => handleExport('docx')}
+            icon={<Download size={18} />}
+          >
+            {isExporting === 'docx' ? '导出中' : '导出 Word'}
+          </Button>
+          <Button
+            className="icon-action"
+            loading={isExporting === 'pdf'}
+            onClick={() => handleExport('pdf')}
+            icon={<FileDown size={18} />}
+          >
+            {isExporting === 'pdf' ? '导出中' : '导出 PDF'}
+          </Button>
         </div>
 
         <OptimizeScoreSummary diff={diff} />
@@ -167,9 +176,14 @@ export function EditPage({ optimizedResume, resumeId, versionId }: EditPageProps
                 <span className="eyebrow">LapisCV 全局预览</span>
                 <h2>优化后完整简历</h2>
               </div>
-              <button className="icon-button" onClick={() => setIsPreviewOpen(false)} type="button" aria-label="关闭预览">
-                <X size={18} />
-              </button>
+              <Button
+                className="icon-button"
+                onClick={() => setIsPreviewOpen(false)}
+                aria-label="关闭预览"
+                shape="circle"
+                type="text"
+                icon={<X size={18} />}
+              />
             </header>
             <div className="global-preview-paper">
               <MarkdownResume markdown={diff.afterMarkdown} changes={diff.changes} mode="after" />

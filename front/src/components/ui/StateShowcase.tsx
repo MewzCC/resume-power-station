@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import {
   BatteryWarning,
   ClipboardList,
@@ -15,19 +16,25 @@ export function StateShowcase({ go }: { go: Navigate }) {
         <BatteryWarning size={42} />
         <h3>次数用完</h3>
         <p>今天的 3 次免费优化已经用完，明天可以继续使用。</p>
-        <button type="button" onClick={() => go('support')}>赞助一下</button>
+        <Button type="default" onClick={() => go('support')}>
+          赞助一下
+        </Button>
       </article>
       <article>
         <ClipboardList size={42} />
         <h3>空状态</h3>
-        <p>还没有优化记录。上传你的第一份简历，让 AI 帮你看看。</p>
-        <button type="button" onClick={() => go('optimizer')}>去上传简历</button>
+        <p>还没有优化记录。上传你的第一份简历，看看 AI 能帮你做什么。</p>
+        <Button type="default" onClick={() => go('optimizer')}>
+          去上传简历
+        </Button>
       </article>
       <article className="state-error">
         <FileText size={42} />
         <h3>文件解析失败</h3>
         <p>请检查文件是否完整，或改用文本粘贴。</p>
-        <button type="button"><RotateCcw size={15} />重新上传</button>
+        <Button icon={<RotateCcw size={15} />} type="default">
+          重新上传
+        </Button>
       </article>
       <article className="loading-card">
         <Loader2 size={28} />

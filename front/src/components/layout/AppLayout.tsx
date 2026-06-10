@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Button, Dropdown } from 'antd'
+import type { MenuProps } from 'antd'
 import { ChevronDown, Clock3, FileText, History, LogOut, Settings, UserRound, XCircle, Zap } from 'lucide-react'
 import { navItems } from '../../lib/constants'
 import { notify } from '../../lib/error-events'
@@ -41,29 +43,6 @@ export function AppLayout({
 }: AppLayoutProps) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const [analysisElapsedSeconds, setAnalysisElapsedSeconds] = useState(0)
-  const userMenuRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!isUserMenuOpen) return undefined
-
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      if (!userMenuRef.current?.contains(event.target as Node)) {
-        setIsUserMenuOpen(false)
-      }
-    }
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsUserMenuOpen(false)
-    }
-
-    window.addEventListener('mousedown', closeOnOutsideClick)
-    window.addEventListener('keydown', closeOnEscape)
-
-    return () => {
-      window.removeEventListener('mousedown', closeOnOutsideClick)
-      window.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [isUserMenuOpen])
 
   useEffect(() => {
     if (!isAnalyzing || analysisStartedAt === null || analysisStartedAt === undefined) return undefined
@@ -88,108 +67,92 @@ export function AppLayout({
     return `${minutes}:${rest.toString().padStart(2, '0')}`
   }
 
+  const userMenuItems: MenuProps['items'] = [
+    {
+      key: 'resumes',
+      icon: <FileText size={16} />,
+      label: '我的简历',
+      onClick: () => closeUserMenuAndGo('dashboard-resumes'),
+    },
+    {
+      key: 'history',
+      icon: <History size={16} />,
+      label: '优化历史',
+      onClick: () => closeUserMenuAndGo('dashboard-history'),
+    },
+    {
+      key: 'settings',
+      icon: <Settings size={16} />,
+      label: '账号设置',
+      onClick: () => {
+        setIsUserMenuOpen(false)
+        notify('账号设置暂未开放，后续会接入资料与安全配置。')
+      },
+    },
+    { type: 'divider' },
+    {
+      key: 'logout',
+      danger: true,
+      icon: <LogOut size={16} />,
+      label: '退出登录',
+      onClick: () => {
+        setIsUserMenuOpen(false)
+        void logout()
+      },
+    },
+  ]
+
   return (
     <div className="app-shell">
       <GlobalToast />
       <header className="topbar">
-        <button className="brand" onClick={() => go('home')} type="button">
+        <span className="brand" onClick={() => go('home')}>
           <span className="brand__bolt">
             <Zap size={26} fill="currentColor" />
           </span>
           <span>
             <strong>简历发电站</strong>
-            <small>给你的简历充点电。</small>
+            <small>给你的简历加点料</small>
           </span>
-        </button>
+        </span>
+
         <nav aria-label="主导航">
           {navItems.map((item) => (
-            <button
+            <Button
               className={page === item.id ? 'nav-pill nav-pill--active' : 'nav-pill'}
               key={item.id}
               onClick={() => go(item.id)}
-              type="button"
+              type="text"
             >
               {item.label}
-            </button>
+            </Button>
           ))}
         </nav>
+
         <div className="topbar-actions">
-          <QuotaCard
-            compact
-            isAuthenticated={isAuthenticated}
-            isLoading={isCheckingAuth}
-            usage={usage}
-          />
+          <QuotaCard compact isAuthenticated={isAuthenticated} isLoading={isCheckingAuth} usage={usage} />
           {isAuthenticated ? (
-            <div className="user-menu" ref={userMenuRef}>
-              <button
-                className={`user-chip ${isUserMenuOpen ? 'is-open' : ''}`}
-                aria-expanded={isUserMenuOpen}
-                aria-haspopup="menu"
-                onClick={() => setIsUserMenuOpen((open) => !open)}
-                type="button"
-              >
+            <Dropdown
+              menu={{ items: userMenuItems }}
+              onOpenChange={setIsUserMenuOpen}
+              open={isUserMenuOpen}
+              placement="bottomRight"
+              trigger={['click']}
+            >
+              <Button className={`user-chip ${isUserMenuOpen ? 'is-open' : ''}`} type="text">
                 <UserRound size={16} />
                 <span>{user?.name || user?.email}</span>
                 <ChevronDown size={15} />
-              </button>
-
-              {isUserMenuOpen && (
-                <div className="user-dropdown" role="menu">
-                  <button onClick={() => closeUserMenuAndGo('dashboard-resumes')} role="menuitem" type="button">
-                    <FileText size={16} />
-                    <span>
-                      我的简历
-                      <small>查看上传过的简历</small>
-                    </span>
-                  </button>
-                  <button onClick={() => closeUserMenuAndGo('dashboard-history')} role="menuitem" type="button">
-                    <History size={16} />
-                    <span>
-                      优化历史
-                      <small>查看之前的数据</small>
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsUserMenuOpen(false)
-                      notify('账号设置入口未开发待后续接入。')
-                    }}
-                    role="menuitem"
-                    type="button"
-                  >
-                    <Settings size={16} />
-                    <span>
-                      账号设置
-                      <small>资料与安全设置</small>
-                    </span>
-                  </button>
-                  <button
-                    className="user-dropdown__danger"
-                    onClick={() => {
-                      setIsUserMenuOpen(false)
-                      void logout()
-                    }}
-                    role="menuitem"
-                    type="button"
-                  >
-                    <LogOut size={16} />
-                    <span>
-                      退出登录
-                      <small>结束当前会话</small>
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
+              </Button>
+            </Dropdown>
           ) : (
             <div className="auth-actions">
-              <button className="nav-pill" onClick={() => go('login')} type="button">
+              <Button className="nav-pill" onClick={() => go('login')} type="text">
                 登录
-              </button>
-              <button className="button button--primary button--small" onClick={() => go('register')} type="button">
+              </Button>
+              <Button className="button button--primary button--small" onClick={() => go('register')} type="primary">
                 注册
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -206,12 +169,12 @@ export function AppLayout({
             <Clock3 size={15} />
             {formatElapsed(analysisElapsedSeconds)}
           </span>
-          <button className="button button--ghost button--small" onClick={() => go('optimizer')} type="button">
+          <Button className="button button--ghost button--small" onClick={() => go('optimizer')}>
             返回查看
-          </button>
-          <button className="analysis-persistent-cancel" onClick={cancelAnalysis} type="button" aria-label="取消分析">
+          </Button>
+          <Button className="analysis-persistent-cancel" onClick={cancelAnalysis} type="text" aria-label="取消分析">
             <XCircle size={18} />
-          </button>
+          </Button>
         </div>
       )}
 

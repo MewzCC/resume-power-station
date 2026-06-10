@@ -1,8 +1,11 @@
+import { Button, Segmented, Input } from 'antd'
 import { Check, Columns2, Maximize2, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import type { ResumeDiffData } from '../../types/resume'
 import { MarkdownResume } from './MarkdownResume'
 import './resume.css'
+
+const { TextArea } = Input
 
 type ResumeDiffViewProps = {
   diff: ResumeDiffData
@@ -19,16 +22,20 @@ export function ResumeDiffView({ diff, onAfterMarkdownChange, onOpenPreview }: R
       <header className="diff-workbench__header">
         <div>
           <span>修改前（原始简历）</span>
-          <strong>AI 优化后{diff.targetRole ? `（针对 ${diff.targetRole} 岗位）` : ''}</strong>
+          <strong>AI 优化后的简历{diff.targetRole ? `（针对 ${diff.targetRole} 岗位）` : ''}</strong>
         </div>
         <div className="diff-view-actions">
-          <button className={view === 'compare' ? 'is-active' : ''} onClick={() => setView('compare')} type="button">
-            <Columns2 size={16} /> 对比视图
-          </button>
-          <button className={view === 'after' ? 'is-active' : ''} onClick={() => setView('after')} type="button">
-            <Maximize2 size={16} /> 优化后预览
-          </button>
-          <button onClick={onOpenPreview} type="button">全屏预览</button>
+          <Segmented<'compare' | 'after'>
+            options={[
+              { label: <><Columns2 size={16} /> 对比视图</>, value: 'compare' },
+              { label: <><Maximize2 size={16} /> 优化后预览</>, value: 'after' },
+            ]}
+            onChange={(value) => setView(value as 'compare' | 'after')}
+            value={view}
+          />
+          <Button onClick={onOpenPreview} type="default">
+            全屏预览
+          </Button>
         </div>
       </header>
 
@@ -42,17 +49,22 @@ export function ResumeDiffView({ diff, onAfterMarkdownChange, onOpenPreview }: R
         <div className="resume-paper-shell resume-paper-shell--after">
           <div className="editable-paper-head">
             <span className="paper-label">{isEditing ? '正在编辑修改后版本' : '修改后预览'}</span>
-            <button className="edit-toggle" onClick={() => setIsEditing((current) => !current)} type="button">
-              {isEditing ? <Check size={16} /> : <Pencil size={16} />}
+            <Button
+              className="edit-toggle"
+              icon={isEditing ? <Check size={16} /> : <Pencil size={16} />}
+              onClick={() => setIsEditing((current) => !current)}
+              type="default"
+            >
               {isEditing ? '完成编辑' : '编辑此版本'}
-            </button>
+            </Button>
           </div>
           {isEditing ? (
-            <textarea
+            <TextArea
               className="markdown-edit-area"
               value={diff.afterMarkdown}
               onChange={(event) => onAfterMarkdownChange(event.target.value)}
               spellCheck={false}
+              autoSize={{ minRows: 20, maxRows: 40 }}
               aria-label="编辑优化后的 Markdown 简历"
             />
           ) : (

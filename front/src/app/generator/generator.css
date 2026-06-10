@@ -65,11 +65,7 @@
 
 .generator-page .generator-template-card {
   position: relative;
-  display: grid;
   min-height: 178px;
-  gap: 8px;
-  align-content: start;
-  padding: 18px;
   color: var(--ink);
   text-align: left;
   background:
@@ -80,6 +76,19 @@
   box-shadow: 0 14px 34px rgba(30, 41, 59, 0.08);
   cursor: pointer;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.generator-page .generator-template-card .ant-card-body {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-height: 178px;
+  padding: 18px;
+}
+
+.generator-page .generator-template-card .ant-card-body,
+.generator-page .generator-template-card .ant-card-body * {
+  min-width: 0;
 }
 
 .generator-page .generator-template-card:hover,
@@ -111,16 +120,23 @@
 .generator-page .generator-template-card strong {
   padding-right: 26px;
   font-size: 17px;
+  white-space: normal;
 }
 
 .generator-page .generator-template-card small {
   color: var(--primary-strong);
   font-weight: 800;
+  white-space: normal;
 }
 
 .generator-page .generator-template-card p {
   color: var(--muted);
   line-height: 1.7;
+  white-space: normal;
+}
+
+.generator-page .generator-template-card .ant-card-body .ant-tag {
+  width: fit-content;
 }
 
 .generator-page .generator-field-grid {
@@ -176,15 +192,18 @@
 }
 
 .generator-page .generator-language-card {
-  display: grid;
-  gap: 4px;
-  padding: 16px 18px;
   color: var(--ink);
   text-align: left;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid var(--line);
   border-radius: 8px;
   cursor: pointer;
+}
+
+.generator-page .generator-language-card .ant-btn-content {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
 }
 
 .generator-page .generator-language-card.is-selected {
@@ -195,6 +214,7 @@
 
 .generator-page .generator-language-card small {
   color: var(--muted);
+  white-space: normal;
 }
 
 .generator-page .generator-aside {
